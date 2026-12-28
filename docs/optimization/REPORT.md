@@ -7,7 +7,7 @@
 - 仓库已经是一个**完整历史的本地 Git 仓库**（493 个提交，非浅克隆），可以直接加 remote 推送到自己的 GitHub。
 - **可复现的实测提升**（同一台机器、同一基准脚本，预热后的平均每次耗时）：
   - 白板表图对账 `checkNumbers`，40 段历史板书：**26.59 ms → 约 2.1–3.3 ms（约 9.6–12.8×）**；同场景 `checkSteps` 21.5 ms → 约 2.6–4.2 ms。
-  - 课程提示词 `learning-course:state`：**14.29 ms → 约 3.5–5.2 ms（约 2.8–4.0×，多次运行有波动）**；每次重建课程视图次数 **4 → 1**，`lecture.tellings` 扫描 **160 → 0 次单节扫描 + 1 次批量扫描**。
+  - 课程提示词 `learning-course:state`：**14.29 ms → 约 3.5–5.2 ms（约 2.8–4.0×，多次运行有波动）**；每次重建课程视图次数 **4 → 1**，门面 `lecture.tellings` 调用 **160 → 0 + 1 次批量**。**更正（2026-12-28 审计）**：`aheadIn` 的 `lectures.view` 与 `courseSummary` 的 `lectures.best` 仍会逐节触发全表扫描，实测一次 context 仍有 **79 次** `segments.entries()`；详见 [AUDIT-2026-12-28.md](AUDIT-2026-12-28.md) 第 1 条。
   - 协议段 `learning-course:protocol`：**3.35 ms → 0.065 ms（约 51×）**。
 - **没有达到“全项目 100×/10000×”**。JS 侧真实热点只找到上述几处；用户等的主要是 LLM、网络和发音服务。报告只给出测到的数字，不外推。
 - 已把 4 类平台/构建 bug 与 2 个真实逻辑 bug 修好；新增 **9 个属性测试文件、15 条 fast-check 属性**，覆盖历史上多类修复；发现并记录了 6 个隐式不变量反例，其中 2 个已修、4 个在当前宿主前提之外（见 [INVARIANTS.md](INVARIANTS.md)）。
@@ -80,7 +80,8 @@ pnpm build       → 通过（356 experiments, 2562 regions）
 | `systemPrompt.context['learning-course:state']` | 14.291 ms | 3.538 ms（再次运行为 5.180 ms） | **约 2.8–4.0× 更快** |
 | `systemPrompt.section['learning-course:protocol']` | 3.350 ms | 0.065 ms（再次运行为 0.056 ms） | **约 51–60× 更快** |
 | 单次 context 内 `CourseStore.view` 调用次数 | 4 | 1 | 少算 3 次 |
-| 单次 context 内 `lecture.tellings` 调用次数 | 160 | 0（1 次批量） | 消除逐节全表扫描 |
+| 单次 context 内门面 `lecture.tellings` 调用次数 | 160 | 0（1 次批量） | 消除了 `CourseStore.view` 的逐节扫描 |
+| 单次 context 内 `segments.entries()` 全表扫描（审计实测） | 未测 | **79**（41 `view` + 39 `best`） | **未消除**，见审计报告第 1 条 |
 | `CourseStore.view` 本身 | 2.206 ms | 1.824 ms | 约 1.2× |
 
 原始输出：[baseline-state.txt](../../tools/bench/baseline-state.txt)、[optimized-state.txt](../../tools/bench/optimized-state.txt)、[state.mjs](../../tools/bench/state.mjs)。用 `pnpm bench` 可以一次重建并跑两个基准。
