@@ -56,7 +56,7 @@ pnpm build       → 通过（356 experiments, 2562 regions）
 
 40 段时 `checkNumbers` 重复跑为 3.327 / 2.069 / 2.770 / 2.991 ms；加速比约 8.9–12.8×（不是 100×）。原始输出与脚本：[baseline-numbers.txt](../../tools/bench/baseline-numbers.txt)、[optimized-numbers.txt](../../tools/bench/optimized-numbers.txt)、[numbers.mjs](../../tools/bench/numbers.mjs)。
 
-**等价性证据**：把优化前的编译产物与优化后同时加载，对 600 组随机历史/步骤（含裸图、非裸图、新表、旧图、曲线、点标签）比较返回的 JSON，**全部逐字节一致**。脚本：`_scratch_perf/diff-numbers.mjs`（一次性审计脚本，未纳入仓库）；另有 `tests/lecture/numbers.test.ts`、`tests/repair-engineering-*.test.*` 共 74 条测试通过。
+**等价性证据**：把优化前的编译产物与优化后同时加载，对 600 组随机历史/步骤（含裸图、非裸图、新表、旧图、曲线、点标签）比较返回的 JSON，**全部逐字节一致**。差分脚本是一次性审计脚本，未纳入仓库；另有 `tests/lecture/numbers.test.ts`、`tests/repair-engineering-*.test.*` 共 74 条测试通过。
 
 ## 3. 性能优化：课程提示词只算一次视图 + 批量取讲课进度
 
