@@ -1,6 +1,6 @@
 import {domainState,cooling} from '../../../model/lecture/labs/detectors-materials.js'
 import {digits} from '../../../model/lecture/physics/controls.js'
-import {Guide,Tag,Pin,Drag,poly,spot,seq,blue,teal,warm,ink,muted,faint,type SceneProps} from './paper.js'
+import { Guide, Tag, Pin, Drag, poly, spot, seq, blue, teal, warm, ink, muted, type SceneProps } from './paper.js'
 import {Label,Tap,Options} from './step-paper.js'
 import {Axes,plane,space} from './plot-paper.js'
 

@@ -1,6 +1,6 @@
 /** 主页：先看今天，再接着上次学或者说一个新主题；以前学过的摆在下面。每次只有一个蓝色按钮，指着最该做的那件事。 */
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { DropHere, PaperPicker, useDropping } from '../book/picker.js'
 import { useBookText } from '../book/text.js'

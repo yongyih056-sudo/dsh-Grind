@@ -1,5 +1,5 @@
 import { orderModels } from './algorithms-order.js'
-import { lab, ctl, pick, tex } from './lab-kit.js'
+import { lab, ctl, tex } from './lab-kit.js'
 import type { Params, Text } from './lab-kit.js'
 import { domain } from '../physics/controls.js'
 import { film, ints, completion, type Page } from './step-film.js'
@@ -61,7 +61,7 @@ export function coinPlan(p:Params) {
   return {coins,best,local,trail}
 }
 type Coins=ReturnType<typeof coinPlan>
-const waysToPay=({coins,local,best}:Coins):Text=>best.left?['这套面值无法正好凑出目标。','No exact payment exists.']:
+const waysToPay=({local,best}:Coins):Text=>best.left?['这套面值无法正好凑出目标。','No exact payment exists.']:
   local.left?['先拿大的卡住了，另一排却能正好凑齐。','Largest first gets stuck. The other row pays exactly.']:
   local.used===best.used?[`两排都只用 ${best.used} 枚。换一套面值再试。`,`Both use ${best.used} coins. Try different denominations.`]:
     [`先拿大的多用 ${local.used-best.used} 枚。换掉大面值才能腾出余地。`,`Largest first takes ${local.used-best.used} extra. Make room by skipping the largest.`]

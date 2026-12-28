@@ -1,5 +1,5 @@
 import {lab,pick,ctl,stop,tex,type Params} from './lab-kit.js'
-import {domain,digits} from '../physics/controls.js'
+import { domain } from '../physics/controls.js'
 import {draws} from './statistics.js'
 import type {Collection} from './definitions.js'
 

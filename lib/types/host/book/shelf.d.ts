@@ -28,6 +28,10 @@ export declare class Books {
     add(bytes: Uint8Array, name: string): Promise<Book>;
     /** 几张照片算一份，按给的顺序一张一页。 */
     addPhotos(photos: readonly Uint8Array[], name: string): Promise<Book>;
+    /** 已经落盘的照片：边读边处理，不把整组放进内存。 */
+    addPhotosFromFiles(files: readonly string[], name: string): Promise<Book>;
+    /** `/photos` 的请求体边收边切，再交给 `addPhotosFromFiles`。 */
+    receivePhotos(input: AsyncIterable<Uint8Array>, sizes: readonly number[], name: string): Promise<Book>;
     /** 网页读成的一份：没有原文件，只存字。 */
     adopt({ book, pages }: {
         readonly book: Book;

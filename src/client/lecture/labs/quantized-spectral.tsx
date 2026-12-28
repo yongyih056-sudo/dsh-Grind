@@ -1,7 +1,7 @@
 import type {ComponentType} from 'react'
 import {seriesLine,zeemanLine,bohrGHz} from '../../../model/lecture/labs/quantized-spectral.js'
 import {digits} from '../../../model/lecture/physics/controls.js'
-import {Tag,Guide,Pin,Drag,Arrow,spot,seq,blue,warm,teal,ink,muted,faint,type SceneProps} from './paper.js'
+import { Tag, Guide, Pin, Drag, Arrow, spot, seq, blue, warm, teal, ink, muted, type SceneProps } from './paper.js'
 import {space} from './plot-paper.js'
 import {Label,Options,Tap} from './step-paper.js'
 

@@ -26,6 +26,7 @@ import { jpegSize, photosToPdf } from './photo-pdf.js'
 import { render } from './drawing.js'
 import { Paged } from './paged.js'
 import { photoType } from './scan.js'
+import { addPhotosFromFiles as addPhotoFiles, receivePhotos as receivePhotoStream } from './photos.js'
 import { inkPagesOf } from './ink-boxes.js'
 import { turnedPng } from './png.js'
 import { drawPdf, readPdf, warmReader } from './read.js'
@@ -118,7 +119,10 @@ export class Books {
   }
   /** 几张照片算一份，按给的顺序一张一页。 */
   addPhotos(photos: readonly Uint8Array[], name: string): Promise<Book> { const id = idOf(photos); return this.#once(id, () => this.#addPhotos(id, photos, name)) }
-
+  /** 已经落盘的照片：边读边处理，不把整组放进内存。 */
+  addPhotosFromFiles(files: readonly string[], name: string): Promise<Book> { return addPhotoFiles(files, name, { dir: this.dir, eyes: this.eyes, once: (id, work) => this.#once(id, work), get: (id) => this.get(id), beforeIds: (ids) => this.#beforeIds(ids), keep: (id, pdf, given, kind, before) => this.#keep(id, pdf, given, kind, before) }) }
+  /** `/photos` 的请求体边收边切，再交给 `addPhotosFromFiles`。 */
+  receivePhotos(input: AsyncIterable<Uint8Array>, sizes: readonly number[], name: string): Promise<Book> { return receivePhotoStream(input, sizes, name, { dir: this.dir, add: (files, name) => this.addPhotosFromFiles(files, name) }) }
   async #addPhotos(id: string, photos: readonly Uint8Array[], name: string): Promise<Book> {
     const had = await this.get(id)
     if (had) return had
@@ -140,10 +144,8 @@ export class Books {
   }
 
   /** 是在以前的一份后面又加了几张：认过的几张不用再认，不多花他的额度。 */
-  async #before(photos: readonly Uint8Array[]): Promise<Own | undefined> {
-    for (const id of idsBefore(photos)) { const own = await this.#pages(id); if (own?.book.scan?.by !== undefined) return own }
-    return undefined
-  }
+  async #before(photos: readonly Uint8Array[]): Promise<Own | undefined> { return this.#beforeIds(idsBefore(photos)) }
+  async #beforeIds(ids: readonly string[]): Promise<Own | undefined> { for (const id of ids) { const own = await this.#pages(id); if (own?.book.scan?.by !== undefined) return own } return undefined }
 
   async #add(id: string, bytes: Uint8Array, name: string): Promise<Book> {
     const had = await this.get(id)

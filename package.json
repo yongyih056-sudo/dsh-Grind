@@ -1,7 +1,7 @@
 {
   "name": "dsh-grind",
   "packageManager": "pnpm@11.7.0",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
   "repository": {
     "type": "git",
@@ -94,6 +94,7 @@
     "@types/react-dom": "~18.3.7",
     "fast-check": "^5.0.1",
     "jsdom": "^25.0.1",
+    "oxlint": "^1.99.0",
     "pdfjs-dist": "6.3.289",
     "react": "^18.3.1",
     "react-dom": "18.2.0",
@@ -106,6 +107,7 @@
     "build": "node tools/clean.mjs && tsc -p tsconfig.build.json && tsdown && node tools/lessons/labs/share-index.mjs",
     "clean": "node tools/clean.mjs",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint src tests tools",
     "pretest": "pnpm build",
     "prepack": "pnpm build",
     "test": "vitest run",

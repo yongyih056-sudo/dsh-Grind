@@ -312,4 +312,18 @@ describe('接口', () => {
     expect((await call('/forget', { id: book.id })).status).toBe(200)
     expect((await call('/halt', { id: book.id })).status).toBe(404)
   })
+
+  it('照片分块跨过照片边界也能拼对', async () => {
+    const it = rig(P2022)
+    const handler = createBookHandler({ books: it.books, scans: it.scans, used: () => false })
+    const photos = Buffer.concat([PLAIN, PLAIN])
+    const chunks = [photos.subarray(0, 3), photos.subarray(3, 7), photos.subarray(7, PLAIN.length + 2), photos.subarray(PLAIN.length + 2)]
+    const req = Object.assign(Readable.from(chunks), { method: 'POST', url: `${BOOK_PREFIX}/photos?name=a&sizes=${PLAIN.length},${PLAIN.length}`, headers: {} })
+    const res = { statusCode: 200, text: '', setHeader() {}, end(text: string) { this.text = text } }
+    await handler(req as unknown as IncomingMessage, res as unknown as ServerResponse, {})
+    expect(res.statusCode).toBe(200)
+    const book = (JSON.parse(res.text) as { book: Book }).book
+    expect(book.pages).toBe(2)
+    await it.books.draw(book.id, [1])
+  })
 })

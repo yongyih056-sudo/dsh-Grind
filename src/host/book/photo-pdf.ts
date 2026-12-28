@@ -1,4 +1,5 @@
 /** 几张 JPEG 照片按顺序拼成一份 PDF，一张一页。照片原样放进去，不重新压。照片在界面那边已经转正、缩小过了。 */
+import { open, readFile } from 'node:fs/promises'
 
 /** 照片有多大，写在 JPEG 的一段记号里。读不出来就不是一张能用的 JPEG。 */
 export function jpegSize(bytes: Uint8Array): { readonly w: number; readonly h: number; readonly gray: boolean } | undefined {
@@ -43,4 +44,41 @@ export function photosToPdf(photos: readonly Uint8Array[]): Buffer {
   const table = Array.from({ length: count - 1 }, (_, i) => `${String(starts[i + 1]).padStart(10, '0')} 00000 n \n`).join('')
   parts.push(Buffer.from(`xref\n0 ${count}\n0000000000 65535 f \n${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${size}\n%%EOF\n`, 'latin1'))
   return Buffer.concat(parts)
+}
+
+/** 和 `photosToPdf` 一样的 PDF，但一张一张读文件、直接写到磁盘，不把整组照片同时放进内存。 */
+export async function photosToPdfFile(files: readonly string[], out: string): Promise<void> {
+  const handle = await open(out, 'w')
+  try {
+    let size = 0
+    const write = async (data: Buffer | string): Promise<void> => {
+      const buf = typeof data === 'string' ? Buffer.from(data, 'latin1') : data
+      await handle.write(buf)
+      size += buf.length
+    }
+    const starts: number[] = []
+    const put = async (no: number, head: string, body?: Uint8Array): Promise<void> => {
+      starts[no] = size
+      await write(`${no} 0 obj\n${head}\n`)
+      if (body) { await write('stream\n'); await write(Buffer.from(body)); await write('\nendstream\n') }
+      await write('endobj\n')
+    }
+    await write('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n')
+    await put(1, '<< /Type /Catalog /Pages 2 0 R >>')
+    await put(2, `<< /Type /Pages /Count ${files.length} /Kids [${files.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`)
+    for (let i = 0; i < files.length; i += 1) {
+      const bytes = await readFile(files[i]!)
+      const own = jpegSize(bytes)
+      if (!own) throw new Error('not a photo')
+      const high = Math.round((WIDE * own.h) / own.w)
+      const draw = Buffer.from(`q ${WIDE} 0 0 ${high} 0 0 cm /P Do Q`, 'latin1')
+      const no = 3 + i * 3
+      await put(no, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${WIDE} ${high}] /Contents ${no + 1} 0 R /Resources << /XObject << /P ${no + 2} 0 R >> >> >>`)
+      await put(no + 1, `<< /Length ${draw.length} >>`, draw)
+      await put(no + 2, `<< /Type /XObject /Subtype /Image /Width ${own.w} /Height ${own.h} /ColorSpace /${own.gray ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes)
+    }
+    const count = 3 + files.length * 3
+    const table = Array.from({ length: count - 1 }, (_, i) => `${String(starts[i + 1]).padStart(10, '0')} 00000 n \n`).join('')
+    await write(`xref\n0 ${count}\n0000000000 65535 f \n${table}trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${size}\n%%EOF\n`)
+  } finally { await handle.close() }
 }

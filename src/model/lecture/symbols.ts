@@ -103,7 +103,7 @@ function termAt(text: string, at: number): Term | 'unsure' | undefined {
   let end = first.at
   // 「真正一步步」「反正一样」「正负」
   if (sign === '+' && /[真反改公端修纠校立方]$/.test(before)) return undefined
-  if (sign === '-' && /正$/.test(before)) return undefined
+  if (sign === '-' && before.endsWith('正')) return undefined
   const root = /^根号\s*/.exec(text.slice(end))
   if (root) {
     // 「根号下 x 加 1」：根号盖到哪，听不出来

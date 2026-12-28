@@ -2,10 +2,9 @@
 import type { ReactNode } from 'react'
 
 import { countHeard, gapsOf, piecesOf } from '../../../model/lecture/retell.js'
-import type { Gap, Piece } from '../../../model/lecture/retell.js'
+import type { Gap } from '../../../model/lecture/retell.js'
 import { shownOf } from '../../../model/lecture/said.js'
 import { Icon } from '../../ui/icons.js'
-import { TutorFace } from '../../ui/tutor.js'
 import { Line } from '../../ui/words.js'
 import { useLocale, useText } from '../text.js'
 import type { RetellSide } from './retell-state.js'

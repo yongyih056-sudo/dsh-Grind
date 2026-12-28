@@ -1,5 +1,5 @@
 import {lab,ctl,stop,tex,type Params} from './lab-kit.js'
-import {domain,digits} from '../physics/controls.js'
+import { domain } from '../physics/controls.js'
 import type {Collection} from './definitions.js'
 
 type Point={x:number;y:number}

@@ -60,7 +60,7 @@ try {
   const jumpMs = elapsed() - jumpStart
   if (book.index) {
     // 暂停后点最后一页，中间的暂不碰。
-    assert.deepEqual((await readdir(join(shelf, book.id))).filter((name) => /^text-/.test(name)), ['text-' + pages + '.json'])
+    assert.deepEqual((await readdir(join(shelf, book.id))).filter((name) => name.startsWith('text-')), ['text-' + pages + '.json'])
     assert.ok(await reopened.picture(book.id, pages))
     assert.ok(sample && sample.length < size)
     const read = await readPdf(sample)
@@ -76,7 +76,7 @@ try {
       }
       await sleep(50)
     }
-    assert.equal((await readdir(join(shelf, book.id))).filter((name) => /^text-/.test(name)).length, pages - book.index.preview)
+    assert.equal((await readdir(join(shelf, book.id))).filter((name) => name.startsWith('text-')).length, pages - book.index.preview)
   }
   console.log(JSON.stringify({ mib, pages, previewMs, jumpMs, sampleBytes: sample?.length, allMs: elapsed(), peakMiB: +(process.resourceUsage().maxRSS / 1024).toFixed(1) }))
 } finally {

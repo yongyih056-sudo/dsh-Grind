@@ -52,7 +52,7 @@ function Cells({p,t,zh,compact}:SceneProps){
 }
 
 function Origin({p,t,zh,compact}:SceneProps){
-  const {w,h}=space(compact),k=p.origin!,a=gateFilm.at(p,t).now
+  const {w}=space(compact),k=p.origin!,a=gateFilm.at(p,t).now
   const labels=zh?['协议','主机','端口','路径']:['Scheme','Host','Port','Path']
   const x=(j:number)=>w*(j+.5)/4,from=['https','a.test','443','/m']
   const to=[k===1?'http':'https',k===2?'b.test':'a.test',k===1?'80':k===3?'8443':'443',k===0?'/n':'/m']
@@ -75,7 +75,7 @@ function Origin({p,t,zh,compact}:SceneProps){
 }
 
 function Handling({p,t,compact,zh}:SceneProps){
-  const {w,h}=space(compact),k=p.kind!,z=zh?0:1,a=gateFilm.at(p,t).now
+  const {w}=space(compact),k=p.kind!,z=zh?0:1,a=gateFilm.at(p,t).now
   const y=compact?117:90,v=compact?209:161,end=compact?286:221
   const cookie=k===2,source=cookie?(zh?'登录态 ✓　防伪凭证 ×':'Cookie ✓　CSRF token ×'):
     k===1?(zh?'留言':'Comment'):(zh?'查询词':'Search term')

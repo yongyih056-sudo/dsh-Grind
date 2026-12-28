@@ -1,7 +1,6 @@
 import {lab,ctl,pick,stop,tex,type Params} from './lab-kit.js'
 import type {Collection} from './definitions.js'
 import {domain} from '../physics/controls.js'
-import {ints} from './step-film.js'
 
 export function powerText(x:number,n:number){
   if(!x||x===1)return String(x)

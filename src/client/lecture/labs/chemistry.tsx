@@ -55,7 +55,7 @@ function Count({p,t,compact,zh}:SceneProps){
   </g>
 }
 function Shape({p,t,zh,compact}:SceneProps){
-  const a=molecule(p,t),w=compact?400:640,cx=compact?200:218,cy=compact?159:147,k=compact?121:115
+  const a=molecule(p,t),cx=compact?200:218,cy=compact?159:147,k=compact?121:115
   const grab=useRef(p.azimuth!)
   const main=a.centre,side=a.end
   const atom=(x:number,y:number,z:number,what:string,i:number)=>{

@@ -1,4 +1,5 @@
 /** 回答写到一半失败：重试要把缺的补上，而不是报「已经答过」。 */
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
 import { LectureStore } from '../../src/host/lecture/store.js'
@@ -6,10 +7,10 @@ import type { Lecture, Segment } from '../../src/model/lecture/types.js'
 
 const NOW = '2026-12-28T00:00:00.000Z'
 
-function setup() {
+function setup(failAtPut = 0) {
   const lectures = new Map<string, Lecture>()
   const segments = new Map<string, Segment>()
-  let failAt = 0
+  let failAt = failAtPut
   let puts = 0
   const lecture: Lecture = { v: 1, sessionId: 's', topic: 't', locale: 'en', rules: 1, createdAt: NOW, from: 1 } as Lecture
   const segment: Segment = {
@@ -52,5 +53,16 @@ describe('setReply retry', () => {
     expect(result.owed).toBe(false)
     expect(segments.size).toBe(2)
     expect([...segments.values()].some((one) => one.instant === true)).toBe(true)
+  })
+
+  it('for any single failed put, a retry converges to one reply and at most one instant answer', async () => {
+    await fc.assert(fc.asyncProperty(fc.integer({ min: 1, max: 3 }), async (failAt) => {
+      const { store, segments } = setup(failAt)
+      try { await store.setReply('s', 's1', 'A') } catch { await store.setReply('s', 's1', 'A') }
+      const list = [...segments.values()]
+      expect(list.filter((one) => one.id === 's1')).toHaveLength(1)
+      expect(list.filter((one) => one.instant === true).length).toBeLessThanOrEqual(1)
+      expect(new Set(list.map((one) => one.seq)).size).toBe(list.length)
+    }), { numRuns: 20 })
   })
 })

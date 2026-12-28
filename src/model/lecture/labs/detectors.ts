@@ -1,6 +1,6 @@
 import { sinRad } from '../physics/angles.js'
 import {lab,pick,ctl,stop,tex,type Params} from './lab-kit.js'
-import {domain,digits} from '../physics/controls.js'
+import { domain } from '../physics/controls.js'
 import type {Collection} from './definitions.js'
 import {draws} from './statistics.js'
 import {photonPairs} from './detectors-cms.js'

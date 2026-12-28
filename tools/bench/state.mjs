@@ -67,7 +67,6 @@ for (let i = 1; i <= 39; i++) {
 
 const lecturesByKey = new Map()
 const lectureRecords = new Map()
-const lectureMap = new Map()
 const segmentRecords = new Map()
 for (let i = 1; i <= 39; i++) {
   const key = `${SESSION}--l${i}`

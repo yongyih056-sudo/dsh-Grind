@@ -35,7 +35,7 @@ export async function request<T>(
       ...init,
       ...(init?.keepalive === undefined ? {} : { keepalive: init.keepalive }),
       signal: controller.signal,
-      headers: { accept: 'application/json', ...(init?.headers ?? {}) },
+      headers: { accept: 'application/json', ...init?.headers },
     })
 
     let body: unknown

@@ -758,7 +758,7 @@ try {
   const hasAnsweredAwaitingJudge = postQ1Snap.includes('Answered probe awaiting tutor_judge')
   const hasPendingUnanswered = postQ1Snap.includes('Pending unanswered probe')
   report.checks['6_prestep_answer_in_next_summary'] = {
-    status: Boolean(postQ1AnswerReq && hasAnsweredAwaitingJudge && !hasPendingUnanswered) ? 'confirmed' : 'failed',
+    status: postQ1AnswerReq && hasAnsweredAwaitingJudge && !hasPendingUnanswered ? 'confirmed' : 'failed',
     evidence: {
       reqSeq: postQ1AnswerReq?.seq ?? null,
       action: postQ1AnswerReq?.action ?? null,

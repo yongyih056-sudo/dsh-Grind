@@ -1,6 +1,6 @@
 import {lab,pick,ctl,stop,tex,type Params} from './lab-kit.js'
 import {sinRad,cosRad} from '../physics/angles.js'
-import {domain,digits} from '../physics/controls.js'
+import { domain } from '../physics/controls.js'
 import type {Collection} from './definitions.js'
 import {checks} from './particles-checks.js'
 

@@ -85,7 +85,7 @@ function Moon({p,t,zh,compact}:SceneProps){
 }
 
 function Contours({p,t,compact,zh,counterpart}:SceneProps){
-  const a=hill(p,t),w=compact?400:640,h=compact?400:320,c=compact?200:169,cy=compact?121:165,k=compact?65:84
+  const a=hill(p,t),h=compact?400:320,c=compact?200:169,cy=compact?121:165,k=compact?65:84
   const cos=Math.cos(p.tilt!*rad),sin=Math.sin(p.tilt!*rad)
   const reach=niceTop(1.3*Math.max(p.width!,counterpart?.width??0)),high=niceTop(Math.max(p.height!,counterpart?.height??0))
   const kx=(compact?122:116)/reach

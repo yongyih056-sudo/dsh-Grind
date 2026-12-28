@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { until } from './lib/cdp.mjs'
 import { pressEnter, startOldMode } from './lib/m1-board.mjs'
-import { $, check, circleIt, click, fill, finish, folder, media, mock, mouse, overflow, page, records, root, seen, shell, shot, sidebar, signal, size, talk, toHome, waitFor } from './lib/walk.mjs'
+import { $, check, circleIt, click, fill, finish, folder, media, mouse, overflow, page, records, seen, shell, shot, sidebar, signal, size, talk, toHome, waitFor } from './lib/walk.mjs'
 
 const half = process.argv[2]
 if (half && !['course', 'old', 'dsh'].includes(half)) throw new Error('只认 course、old 和 dsh，不写就都走')
@@ -699,7 +699,7 @@ try {
   if (!(await press('^(Expand|Open|Show|展开|打开).*(sidebar|侧边栏|右侧|面板|panel)'))) console.log('· 没找到右侧栏的展开按钮')
   await sleep(900)
   await shot('43-right-sidebar')
-  await until(async () => { if (await $('[data-dt2-action="learn-file"]')) return true; await press('^第三章 导数') || await press('^(Files|文件|Workspace files|工作区文件)'); await sleep(500); return false }, '文件预览上的「学这份」', signal, 20_000)
+  await until(async () => { if (await $('[data-dt2-action="learn-file"]')) return true; if (!(await press('^第三章 导数'))) await press('^(Files|文件|Workspace files|工作区文件)'); await sleep(500); return false }, '文件预览上的「学这份」', signal, 20_000)
   await shot('44-learn-file')
   await click('[data-dt2-action="learn-file"]')
   await waitFor('[data-dt2-material="file"]', '主页上带着这个文件')

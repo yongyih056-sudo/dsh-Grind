@@ -101,7 +101,7 @@ export function Race({p,t,zh,compact,uid,counterpart}:SceneProps){
 
 // 惯量 × 角速度对应矩形面积。起点虚线与当前实线用相同的两把尺。
 export function SpinWork({p,t,zh,compact,uid,counterpart}:SceneProps){
-  const {w,h}=space(compact),a=radiusTurn(p,t),init=radiusTurn(p,0)
+  const {w}=space(compact),a=radiusTurn(p,t),init=radiusTurn(p,0)
   const setups=counterpart?[p,counterpart]:[p]
   const ends=setups.flatMap(q=>[radiusTurn(q,0),radiusTurn(q,q.span!)])
   const Imax=Math.max(...ends.map(v=>v.I)),Wmax=Math.max(...ends.map(v=>Math.abs(v.w)))||1

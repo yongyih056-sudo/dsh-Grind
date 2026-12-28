@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { SceneProps } from './paper.js'
-import { ink,blue,teal,warm,muted,faint,seq,poly,Tag,Pin,Guide,Drag,spot,MathLine,useMark,waitingForMark,PlaceOnAxis,Arrow } from './paper.js'
+import { ink, blue, teal, warm, muted, faint, poly, Tag, Pin, Guide, Drag, spot, MathLine, useMark, waitingForMark, PlaceOnAxis, Arrow } from './paper.js'
 import { clamp,fmt,tex } from '../../../model/lecture/labs/lab-kit.js'
 import { niceTop,digits } from '../../../model/lecture/physics/controls.js'
 import { gradientScale,atMinimum,soften,descent,attend,filterAt,chain } from '../../../model/lecture/labs/ai.js'

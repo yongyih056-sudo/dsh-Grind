@@ -1,6 +1,6 @@
 import type {ComponentType} from 'react'
 import {chain} from '../../../model/lecture/labs/chance.js'
-import {Guide,Arrow,Drag,Pin,spot,blue,teal,warm,muted,faint,ink,paper,amber,type SceneProps} from './paper.js'
+import { Guide, Arrow, Drag, Pin, spot, blue, teal, warm, muted, faint, ink, amber, type SceneProps } from './paper.js'
 import {Label,extent} from './step-paper.js'
 import {plane,space,clean} from './plot-paper.js'
 import {Causal,Expectation} from './m17-chance.js'

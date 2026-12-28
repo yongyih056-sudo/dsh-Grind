@@ -1,5 +1,5 @@
 import {chandra,compactObject,sequence,whiteRadius} from '../../../model/lecture/labs/gravity-star.js'
-import {Drag,Guide,poly,spot,blue,teal,warm,faint,muted,type SceneProps} from './paper.js'
+import { Drag, Guide, poly, spot, blue, teal, warm, muted, type SceneProps } from './paper.js'
 import {Axes,clean,plane,space} from './plot-paper.js'
 import {Options,Tap} from './step-paper.js'
 import {Txt,Dot,Trace,ochre} from './p18-ink.js'

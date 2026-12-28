@@ -246,7 +246,7 @@ class Reader {
       else if (kind === 'group' && !this.zh && callable(before)) say = `of ${say}`
       else if (kind === 'num' && this.zh && items[i + 1]?.kind !== 'rel' && /^[a-zA-Z](?![a-zA-Z])/.test(items[i + 1]?.say ?? '') && (items[i + 1]!.kind === 'var' || items[i + 1]!.items)) say = inChinese(say)
       else if (kind === 'dots' && items[i + 1] === undefined) say = this.zh ? '等等' : 'and so on'
-      if (kind === 'big' && this.zh && /时，$/.test(say)) limit = true
+      if (kind === 'big' && this.zh && say.endsWith('时，')) limit = true
       out += `${say} `
       operand = kind !== 'sign' && kind !== 'op' && kind !== 'rel' && kind !== 'big' && kind !== 'dots'
     })

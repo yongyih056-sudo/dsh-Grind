@@ -61,7 +61,7 @@ describe('旧课搬进自己的对话', () => {
     const { archived, fork } = host(it, { forkSession })
     await vi.waitFor(async () => { expect(archived).toEqual(['a']) }, 5000)
     expect(fork).not.toHaveBeenCalled()
-    expect((await forkSession.mock.results[0]?.value).plan).toEqual({ cut: { kind: 'latest-completed-turn' }, meta: { origin: 'side' } })
+    expect((await forkSession.mock.results[0]!.value).plan).toEqual({ cut: { kind: 'latest-completed-turn' }, meta: { origin: 'side' } })
     expect((await topics(it)).map(({ sessionId }) => sessionId)).toEqual(['side-a'])
   })
 

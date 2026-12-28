@@ -1,4 +1,4 @@
-import {lab,ctl,stop,tex,fmt,type Params} from './lab-kit.js'
+import { lab, ctl, stop, tex, type Params } from './lab-kit.js'
 import {domain} from '../physics/controls.js'
 import type {Collection} from './definitions.js'
 

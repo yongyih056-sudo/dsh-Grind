@@ -1,6 +1,6 @@
 import { lab,ctl,pick,stop,tex,type Params } from './lab-kit.js'
 import { domain } from '../physics/controls.js'
-import { ints,inputs,keyInput,listControls } from './step-film.js'
+import { inputs, keyInput, listControls } from './step-film.js'
 import type { Collection } from './definitions.js'
 
 // C33. 两个独立解析器 A、B。时间 0 先完成 A 的冷查。权威在 change 秒后改记录。

@@ -99,7 +99,7 @@ export async function probe(link: string, options: Options = {}): Promise<{ url:
     if (!data.length || data.length > LIMIT) throw new Error('bad size')
     if (pdf) {
       if (/html|json/i.test(type ?? '') || !/^%PDF-\d\.\d/.test(data.subarray(0, 9).toString('latin1'))) throw new Error('not a PDF')
-    } else if (/^%PDF-/.test(data.subarray(0, 5).toString('latin1'))) throw new Error('a PDF')
+    } else if (data.subarray(0, 5).toString('latin1').startsWith('%PDF-')) throw new Error('a PDF')
     else if (/\/(login|signin|sign-in)(\/|$)/i.test(url.pathname)) throw new Error('not a book page')
     return { url: url.href, text: pdf ? '' : textOf(data, type), bytes: size ?? null }
   }

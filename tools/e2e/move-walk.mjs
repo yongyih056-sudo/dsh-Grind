@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { until } from './lib/cdp.mjs'
-import { $, check, click, fill, finish, listed, page, root, seen, shot, signal, talk, toHome, waitFor } from './lib/walk.mjs'
+import { check, click, fill, finish, listed, page, root, seen, shot, signal, talk, toHome, waitFor } from './lib/walk.mjs'
 
 const NOTE = join(root, 'move.json')
 const TOPIC = '光合作用是怎么回事'

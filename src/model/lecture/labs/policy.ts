@@ -1,7 +1,7 @@
 import { sinRad, cosRad } from '../physics/angles.js'
 import {lab,ctl,pick,tex,type Params,type Text,fmt} from './lab-kit.js'
 import {domain} from '../physics/controls.js'
-import {film,completion,ints,type Page} from './step-film.js'
+import { film, completion, type Page } from './step-film.js'
 import {draws} from './statistics.js'
 import {caching} from './policy-context.js'
 import type {Collection} from './definitions.js'

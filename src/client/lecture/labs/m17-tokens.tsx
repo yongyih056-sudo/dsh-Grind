@@ -1,6 +1,6 @@
 import {tokenDemo} from '../../../model/lecture/labs/learning.js'
 import {fmt} from '../../../model/lecture/labs/lab-kit.js'
-import {Tag,Guide,MathLine,Arrow,spot,seq,blue,teal,warm,ink,muted,faint,paper,type SceneProps} from './paper.js'
+import { Tag, Guide, MathLine, Arrow, spot, seq, blue, teal, warm, ink, muted, faint, type SceneProps } from './paper.js'
 import {Label,Options,Tap,ramp} from './step-paper.js'
 import {space} from './plot-paper.js'
 

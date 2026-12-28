@@ -98,7 +98,7 @@ export const models:Collection={
     forecast:{at:'close',label:'关闭前膜电位',en:'Voltage before closure',unit:'mV',direct:true,scale:voltageAxis,
       read:(p,t)=>opening(p,t).v,
       explain:(p,t,zh)=>zh?'两路离子电流给膜电容充放电。电导决定趋向哪里，电容决定接近得多快。':'Both ion currents charge the membrane. Conductances set the target, and capacitance sets the timescale together with them.'},
-    given:(p,zh)=>'V₀ = Eₖ = '+p.ek+' mV, Eₙₐ = '+p.ena+' mV, gₖ = '+p.potassium+', gₙₐ = '+p.sodium+' mS/cm², C = '+p.capacity+' µF/cm², Δt = '+p.width+' ms',
+    given:(p)=>'V₀ = Eₖ = '+p.ek+' mV, Eₙₐ = '+p.ena+' mV, gₖ = '+p.potassium+', gₙₐ = '+p.sodium+' mS/cm², C = '+p.capacity+' µF/cm², Δt = '+p.width+' ms',
     hint:['拖电压曲线上的点，停在钠通道关闭前后。比较两股离子流的方向和大小。','Scrub the voltage dot across sodium channel closure. Compare the two currents in sign and magnitude.'],
     note:(p,t,zh)=>zh?'正号表示正电荷往外。两路电流可以反向抵消。通道关闭时电流能突变，膜电容的电压连续。':'Positive means outward. Ion currents can cancel. Current can jump on closure but voltage remains continuous.',
     assume:['一小块等电位膜。初值 Eₖ，钾电导恒定，钠电导按时开关。反转电位固定，忽略其他通道、泵与空间传播。只算被动响应。','One isopotential patch starting at Eₖ. Constant K and switched Na conductance with fixed reversal potentials. No pumps, other channels or spatial propagation. Passive response only.'],

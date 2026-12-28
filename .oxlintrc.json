@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "unicorn/no-useless-spread": "off",
+    "eslint/no-useless-escape": "off",
+    "eslint/no-irregular-whitespace": "off",
+    "eslint/no-control-regex": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/prefer-string-starts-ends-with": "off",
+    "eslint/no-loss-of-precision": "off",
+    "eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
+  }
+}

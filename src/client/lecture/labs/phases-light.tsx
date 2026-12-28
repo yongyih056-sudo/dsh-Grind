@@ -1,6 +1,6 @@
 import {buildLight} from '../../../model/lecture/labs/phases-light.js'
 import {digits} from '../../../model/lecture/physics/controls.js'
-import {Guide,Tag,Pin,Drag,poly,spot,useMark,waitingForMark,PlaceOnAxis,blue,teal,warm,ink,muted,faint,type SceneProps} from './paper.js'
+import { Guide, Tag, Pin, Drag, poly, spot, useMark, waitingForMark, PlaceOnAxis, blue, teal, warm, muted, faint, type SceneProps } from './paper.js'
 import {Label,Tap} from './step-paper.js'
 import {Axes,plane,space} from './plot-paper.js'
 

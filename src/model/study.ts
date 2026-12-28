@@ -12,7 +12,7 @@ import type { GoalPhase, GoalView } from './derive.js'
 import { summarizeLecture } from './lecture/guide.js'
 import type { LectureSummary } from './lecture/guide.js'
 import type { LectureView } from './lecture/types.js'
-import { LocaleSchema, SAFE_KEY } from './schema.js'
+import { SAFE_KEY } from './schema.js'
 import type { Locale } from './schema.js'
 
 export const StudyModeSchema = z.enum(['teach', 'review', 'course'])

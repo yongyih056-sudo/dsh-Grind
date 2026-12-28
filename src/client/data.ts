@@ -31,7 +31,7 @@ export async function startGoal(input: {
       sessionId: input.sessionId,
       goal: input.goal,
       locale: input.locale,
-      ...(input.intake ?? {}),
+      ...input.intake,
     }),
   })
   updateView(input.sessionId, res.view, res.prompted)

@@ -16,7 +16,6 @@ import katex from 'katex'
 import { checkSteps } from '../../lib/model/lecture/check.js'
 import { checkNumbers } from '../../lib/model/lecture/check-numbers.js'
 
-const NOW = '2026-12-28T12:00:00.000Z'
 function checkTex(tex) {
   try {
     katex.renderToString(tex, { throwOnError: true, strict: 'ignore', trust: false, output: 'mathml' })
