@@ -30,22 +30,14 @@ export interface ActiveFlag {
 export function createActiveFlag(): ActiveFlag {
   let active = false
   const listeners = new Set<() => void>()
+  const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
   const set = (next: boolean): void => {
     if (active === next) return
     active = next
     for (const listener of [...listeners]) listener()
   }
   const useActive = (): boolean =>
-    useSyncExternalStore(
-      (listener) => {
-        listeners.add(listener)
-        return () => {
-          listeners.delete(listener)
-        }
-      },
-      () => active,
-      () => active,
-    )
+    useSyncExternalStore(subscribe, () => active, () => active)
   return { set, useActive }
 }
 

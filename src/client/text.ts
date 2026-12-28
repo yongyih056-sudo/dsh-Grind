@@ -486,6 +486,7 @@ function detectBrowserLocale(): Locale {
 
 let activeLocale: Locale = detectBrowserLocale()
 const localeListeners = new Set<() => void>()
+const subscribeLocale = (listener: () => void): (() => void) => { localeListeners.add(listener); return () => { localeListeners.delete(listener) } }
 
 function publishLocale(next: Locale): void {
   if (next === activeLocale) return
@@ -506,16 +507,7 @@ export function getText(locale: Locale = activeLocale): Copy {
 }
 
 export function useLocale(): Locale {
-  return useSyncExternalStore(
-    (listener) => {
-      localeListeners.add(listener)
-      return () => {
-        localeListeners.delete(listener)
-      }
-    },
-    getLocale,
-    getLocale,
-  )
+  return useSyncExternalStore(subscribeLocale, getLocale, getLocale)
 }
 
 export function useText(): Copy {

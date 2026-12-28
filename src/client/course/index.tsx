@@ -22,6 +22,7 @@ import { COURSE_STYLES } from './styles.js'
 import { useCourseText } from './text.js'
 import { useLocale } from '../text.js'
 import { Ways } from './ways.js'
+import { Style } from '../ui/style.js'
 
 export interface CourseBoardProps {
   readonly sessionId: string
@@ -115,7 +116,7 @@ export function CourseBoard(props: CourseBoardProps): ReactNode {
   }
   return (
     <div className="dt2-course" data-dt2-root="course" data-dt2-session={sessionId}>
-      <style>{BOARD_STYLES + COURSE_STYLES}</style>
+      <Style css={BOARD_STYLES + COURSE_STYLES} />
       {page()}
     </div>
   )

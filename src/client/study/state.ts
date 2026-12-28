@@ -83,8 +83,9 @@ function patch(next: Partial<StudyState>): void {
 const putTopic = (sessionId: string, topic: StudyTopic | null): void => patch({ topics: { ...state.topics, [sessionId]: topic } })
 
 export const getStudy = (): StudyState => state
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export function useStudy(): StudyState {
-  return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, getStudy, getStudy)
+  return useSyncExternalStore(subscribe, getStudy, getStudy)
 }
 /** 这个对话现在该显示哪一边；还没读到或是普通对话时没有。 */
 export function shownMode({ topics, peek }: StudyState, sessionId: string): StudyMode | undefined {

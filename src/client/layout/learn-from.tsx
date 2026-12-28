@@ -12,6 +12,7 @@ import { learnBook, learnFrom, useStudy } from '../study/state.js'
 import { useStudyText } from '../study/text.js'
 import { Icon } from '../ui/icons.js'
 import { LEARN_STYLES } from '../ui/styles.js'
+import { Style } from '../ui/style.js'
 
 /** 太长的回答只带前面这些字，和宿主端的上限一致。 */
 const TEXT_MAX = 12_000
@@ -50,12 +51,12 @@ export function LearnFromReply({ sessionId, messageId, useChat }: { readonly ses
     const reply = replyOf(chat.current, messageId)
     if (reply) learnFrom({ kind: 'chat', ...reply }, reply.name)
   }
-  return <span className="dt2-learn"><style>{LEARN_STYLES}</style><button type="button" data-dt2-action="learn-reply" aria-label={copy.learnReply} title={copy.learnReply} onClick={go}><Icon name="board" size={16} /></button></span>
+  return <span className="dt2-learn"><Style css={LEARN_STYLES} /><button type="button" data-dt2-action="learn-reply" aria-label={copy.learnReply} title={copy.learnReply} onClick={go}><Icon name="board" size={16} /></button></span>
 }
 
 export function LearnFromFile({ absolutePath }: { readonly absolutePath: string }): ReactNode {
   const copy = useStudyText()
   const name = absolutePath.split(/[\\/]/).filter(Boolean).at(-1) ?? absolutePath
   const go = (): void => (readable(name) ? learnBook(absolutePath, name) : learnFrom({ kind: 'file', name, path: absolutePath }, name.replace(/\.[^.]+$/, '')))
-  return <span className="dt2-learn"><style>{LEARN_STYLES}</style><button type="button" data-dt2-action="learn-file" title={copy.learnFileHint} onClick={go}><Icon name="board" size={16} />{copy.learnFile}</button></span>
+  return <span className="dt2-learn"><Style css={LEARN_STYLES} /><button type="button" data-dt2-action="learn-file" title={copy.learnFileHint} onClick={go}><Icon name="board" size={16} />{copy.learnFile}</button></span>
 }

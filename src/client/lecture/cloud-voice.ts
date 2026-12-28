@@ -33,6 +33,7 @@ export function cloudVoice(id: CloudVoice, backup: Voice | undefined, onTrouble:
   let broken = false
   let missed = 0
   let restUntil = 0
+  let activeStop: (() => void) | undefined
   const off = (): boolean => broken || Date.now() < restUntil
   const load = (text: string): Promise<string> => {
     const known = clips.get(text)
@@ -51,6 +52,13 @@ export function cloudVoice(id: CloudVoice, backup: Voice | undefined, onTrouble:
   return {
     silent: false,
     prepare: (texts) => { if (!off()) for (const text of texts) load(text).catch(() => undefined) },
+    dispose() {
+      broken = true
+      activeStop?.()
+      activeStop = undefined
+      for (const url of clips.values()) void url.then((href) => URL.revokeObjectURL(href), () => undefined)
+      clips.clear()
+    },
     speak(text, options) {
       const instead = (): (() => void) => { if (backup) return backup.speak(text, options); options.onFail(); return () => {} }
       if (off()) return instead()
@@ -63,6 +71,7 @@ export function cloudVoice(id: CloudVoice, backup: Voice | undefined, onTrouble:
         given = true
         clearTimeout(late)
         stop()
+        activeStop = undefined
         const known = (['no-account', 'no-balance', 'busy', 'offline'] as const).find((one) => one === problem) ?? 'failed'
         broken = known === 'no-account' || known === 'no-balance'
         missed += 1
@@ -72,8 +81,8 @@ export function cloudVoice(id: CloudVoice, backup: Voice | undefined, onTrouble:
         stop = instead()
       }
       const late = setTimeout(() => giveUp('busy'), missed > 0 ? WAIT_AGAIN_MS : WAIT_MS)
-      load(text).then((url) => { if (live && !given) stop = play(url, text, options, () => { clearTimeout(late); missed = 0 }, () => giveUp('failed')) }, (error: Error) => giveUp(error.message))
-      return () => { live = false; clearTimeout(late); stop() }
+      load(text).then((url) => { if (live && !given) { stop = play(url, text, options, () => { clearTimeout(late); missed = 0 }, () => giveUp('failed')); activeStop = stop } }, (error: Error) => giveUp(error.message))
+      return () => { live = false; clearTimeout(late); stop(); if (activeStop === stop) activeStop = undefined }
     },
   }
 }

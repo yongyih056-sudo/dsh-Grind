@@ -34,6 +34,7 @@ import {
   resolveConceptLabels,
   stringArray,
 } from './toolview-helpers.js'
+import { Style } from '../ui/style.js'
 
 /** `tutor_ask` 的工具行视图：方案 D 生效时只显示一行摘要，否则退回完整提问卡。 */
 export function TutorAskToolView(props: PropsRuntime<'tool.call.toolview'>): ReactNode {
@@ -73,7 +74,7 @@ export function TutorAskToolView(props: PropsRuntime<'tool.call.toolview'>): Rea
         data-dt2-probe-id={probeId ?? ''}
         data-dt2-tool-phase={phase}
       >
-        <style>{STYLES}</style>
+        <Style css={STYLES} />
         <div className="dt2-card-head">
           <span>{askToolSummaryLabel(copy, seq)}</span>
           <div className="dt2-row">
@@ -138,7 +139,7 @@ export function TutorJudgeToolView(props: PropsRuntime<'tool.call.toolview'>): R
       data-dt2-probe-id={probeId}
       data-dt2-verdict={verdict ?? ''}
     >
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       <div className="dt2-card-head">
         <strong>{verdict ? copy.judgeCardTitle : copy.judgeNotRecorded}</strong>
         {verdict && <span className={`dt2-badge dt2-status-${VERDICT_STATUS[verdict]}`}>{verdictLabel(copy, verdict)}</span>}
@@ -186,7 +187,7 @@ export function TutorBlueprintToolView(
           data-dt2-blueprint-card="saved"
           data-dt2-rev={card.rev}
         >
-          <style>{STYLES}</style>
+          <Style css={STYLES} />
           <div className="dt2-card-head">
             <span>{fill(copy.bpToolSummary, { rev: card.rev })}</span>
             <div className="dt2-row">
@@ -206,7 +207,7 @@ export function TutorBlueprintToolView(
         data-dt2-tool-phase={phase}
         data-dt2-blueprint-card={card.state}
       >
-        <style>{STYLES}</style>
+        <Style css={STYLES} />
         <p className={drafting ? 'dt2-line dt2-pulse' : 'dt2-line'} role="status">
           {drafting ? copy.bpCardDrafting : copy.bpCardFailed}
           {drafting && counts !== undefined && <span className="dt2-muted dt2-mono"> · {counts}</span>}

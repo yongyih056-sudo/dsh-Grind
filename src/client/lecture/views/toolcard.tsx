@@ -6,6 +6,7 @@ import { Cover } from '../../ui/cover.js'
 import { TutorFace } from '../../ui/tutor.js'
 import { STYLES } from '../styles.js'
 import { useText } from '../text.js'
+import { Style } from '../../ui/style.js'
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
@@ -31,7 +32,7 @@ export function ToolCard(props: PropsRuntime<'tool.call.toolview'> & { readonly 
   }
   return (
     <div className="dt2-wb-toolcard" data-dt2-wb-toolcard={result?.ok === true ? 'ok' : phase === 'result' ? 'rejected' : 'busy'}>
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       {result?.ok === true ? <Cover title={String(result.title ?? '')} /> : <TutorFace mood={phase === 'result' ? 'calm' : 'think'} size={24} />}
       <span>{label}</span>
       {result?.ok === true && <button type="button" className="dt2-btn" onClick={props.onOpen}>{copy.openBoard}</button>}
@@ -47,7 +48,7 @@ export function ListenToolCard(props: PropsRuntime<'tool.call.toolview'> & { rea
   const ok = result?.ok === true
   return (
     <div className="dt2-wb-toolcard" data-dt2-wb-toolcard={ok ? 'ok' : done ? 'rejected' : 'busy'}>
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       <TutorFace mood={done ? 'calm' : 'think'} size={24} />
       <span>{ok ? copy.toolHeard(Number(result.right), Number(result.left)) : done ? copy.toolUnheard : copy.toolHearing}</span>
       {ok && <button type="button" className="dt2-btn" onClick={props.onOpen}>{copy.openBoard}</button>}
@@ -63,7 +64,7 @@ export function PictureToolCard(props: PropsRuntime<'tool.call.toolview'>): Reac
   const count = Array.isArray(found) ? found.length : 0
   return (
     <div className="dt2-wb-toolcard" data-dt2-wb-toolcard={done ? 'ok' : 'busy'}>
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       <TutorFace mood={done ? 'calm' : 'think'} size={24} />
       <span>{!done ? copy.photoSearching : count > 0 ? copy.photoFound(count) : copy.photoNone}</span>
     </div>

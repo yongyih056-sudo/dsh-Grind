@@ -51,6 +51,9 @@ const CLIENT_EXTERNALS = [
   '@deepseek-ai/cordis',
 ]
 
+/** 主题封面：按需从宿主取，不内联进启动包。 */
+const COVER_NAMES = ['ai', 'art', 'astronomy', 'biology', 'business', 'chemistry', 'code', 'economy', 'engineering', 'geography', 'hardware', 'history', 'language', 'law', 'life', 'math', 'medicine', 'music', 'network', 'other', 'philosophy', 'physics', 'psychology', 'sport', 'stats']
+
 /** 存成文件的课只带讲课时用得到的三张小头像、五张反应和方框里的小图。封面由界面挑好那一张一起放进去，别的画不带，文件才不会太大。 */
 const onlyFaces = {
   name: 'only-faces',
@@ -70,6 +73,7 @@ export default defineConfig([
     clean: false,
     define: { __GRIND_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
     loader: { '.webp': 'dataurl', '.woff2': 'dataurl' },
+    copy: COVER_NAMES.map((name) => ({ from: `src/client/ui/art/${name}.webp`, to: 'lib/art' })),
     // `deps.neverBundle` is the current spelling of the old `external` option.
     deps: { neverBundle: CLIENT_EXTERNALS, alwaysBundle: ['katex'] },
     outputOptions: {

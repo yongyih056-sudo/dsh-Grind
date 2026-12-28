@@ -5,20 +5,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { studyText } from '../src/client/study/text.js'
-import { Cover, paletteOf } from '../src/client/ui/cover.js'
+import { Cover, paletteOf, subjectOf } from '../src/client/ui/cover.js'
 import { TutorFace, TutorReaction } from '../src/client/ui/tutor.js'
 import type { Reaction } from '../src/client/ui/tutor.js'
 
 const ART = resolve(import.meta.dirname, '../src/client/ui/art')
 const files = readdirSync(ART).filter((name) => name.endsWith('.webp'))
-const srcOf = (title: string): string => /src="([^"]+)"/.exec(renderToStaticMarkup(<Cover title={title} />))![1]!
-
 describe('covers', () => {
   const topics = { biology: '光合作用', hardware: 'CPU 是怎么从内存里取数据的', network: 'HTTP 缓存', math: '导数的直觉', code: 'Python 列表', economy: '供给和需求', history: '罗马共和国', chemistry: '化学键', physics: '为什么天空是蓝的', language: '英语写作', other: '怎么做决定' }
 
   it('gives every subject its own picture and falls back to the general one', () => {
-    for (const [name, title] of Object.entries(topics)) expect(srcOf(title), title).toContain(`/${name}.webp`)
-    expect(srcOf('')).toContain('/other.webp')
+    for (const [name, title] of Object.entries(topics)) expect(subjectOf(title), title).toBe(name)
+    expect(subjectOf('')).toBe('other')
   })
 
   it('stays decorative: hidden from screen readers, palette follows the picture', () => {
@@ -50,9 +48,15 @@ describe('tutor reactions', () => {
 })
 
 describe('art files', () => {
-  it('are all used and stay small enough to ship inside client.js', () => {
+  it('are all used and stay small enough to ship', () => {
     const code = ['cover.tsx', 'tutor.tsx', 'things.tsx', '../study/about.tsx'].map((name) => readFileSync(join(ART, '..', name), 'utf8')).join('')
-    for (const name of files) expect(code, name).toContain(`/art/${name}'`)
+    const covers = new Set(['ai', 'art', 'astronomy', 'biology', 'business', 'chemistry', 'code', 'economy', 'engineering', 'geography', 'hardware', 'history', 'language', 'law', 'life', 'math', 'medicine', 'music', 'network', 'other', 'philosophy', 'physics', 'psychology', 'sport', 'stats'])
+    const coverSource = readFileSync(join(ART, '..', 'cover.tsx'), 'utf8')
+    for (const name of files) {
+      const base = name.replace(/\.webp$/, '')
+      if (covers.has(base)) expect(coverSource, name).toContain(`'${base}'`)
+      else expect(code, name).toContain(`/art/${name}'`)
+    }
     expect(files.reduce((sum, name) => sum + statSync(join(ART, name)).size, 0)).toBeLessThan(2_600_000)
   })
 

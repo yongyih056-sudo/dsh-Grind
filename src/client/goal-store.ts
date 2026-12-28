@@ -15,6 +15,8 @@ import type { UseBoardProjection } from './host-types.js'
 import { request } from './request.js'
 
 const POLL_MS = 10000
+/** 最后一个订阅者离开后，槽位再留这么久；期间有人回来就继续用。 */
+const GRACE_MS = 30_000
 
 export interface SessionGoalSnapshot {
   readonly view: GoalView | null
@@ -36,6 +38,7 @@ interface SessionSlot {
   snapshot: SessionGoalSnapshot
   readonly listeners: Set<() => void>
   timer: ReturnType<typeof setInterval> | null
+  evict: ReturnType<typeof setTimeout> | null
   /** 有没有读取在跑，包括它后面的补读。 */
   reading: boolean
   /** 正在跑的读取已经作废：它发出以后，写操作更新过 store。 */
@@ -55,6 +58,7 @@ function getSlot(sessionId: string): SessionSlot {
       snapshot: { ...EMPTY_SNAPSHOT, loading: true },
       listeners: new Set(),
       timer: null,
+      evict: null,
       reading: false,
       outdated: false,
       readAgain: false,
@@ -122,11 +126,22 @@ async function readUntilSettled(sessionId: string, slot: SessionSlot): Promise<v
     }
   } while (slot.readAgain)
   slot.reading = false
+  if (slot.listeners.size === 0 && slot.timer === null) scheduleEvict(sessionId, slot)
 }
 
 /** 没有读取在跑就发一个。轮询和首次订阅用，不要求比在跑的那个更新。 */
 function ensureRead(sessionId: string, slot: SessionSlot): void {
   if (!slot.reading) void readUntilSettled(sessionId, slot)
+}
+
+function scheduleEvict(sessionId: string, slot: SessionSlot): void {
+  if (slot.evict !== null || slot.listeners.size > 0) return
+  slot.evict = setTimeout(() => {
+    slot.evict = null
+    if (slot.listeners.size > 0) return
+    if (slot.reading) { scheduleEvict(sessionId, slot); return }
+    slots.delete(sessionId)
+  }, GRACE_MS)
 }
 
 /** 立刻拉取该会话的最新 GoalView。返回的 Promise 等到这次调用之后才发出的读取有了结果（成功或失败）。 */
@@ -144,6 +159,7 @@ export function refreshGoal(sessionId: string): Promise<void> {
 function subscribeSession(sessionId: string | undefined, listener: () => void): () => void {
   if (sessionId === undefined || sessionId.length === 0) return () => {}
   const slot = getSlot(sessionId)
+  if (slot.evict !== null) { clearTimeout(slot.evict); slot.evict = null }
   slot.listeners.add(listener)
   if (slot.timer === null) {
     ensureRead(sessionId, slot)
@@ -155,6 +171,7 @@ function subscribeSession(sessionId: string | undefined, listener: () => void): 
       clearInterval(slot.timer)
       slot.timer = null
     }
+    if (slot.listeners.size === 0) scheduleEvict(sessionId, slot)
   }
 }
 

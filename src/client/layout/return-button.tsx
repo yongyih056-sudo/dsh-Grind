@@ -7,6 +7,7 @@ import { useStudyText } from '../study/text.js'
 import { Icon } from '../ui/icons.js'
 import { UI_STYLES } from '../ui/styles.js'
 import { useCurrentSessionId } from './index.js'
+import { Style } from '../ui/style.js'
 
 export function ReturnButton({ uiSession, onReturn }: { readonly uiSession: unknown; readonly onReturn: (sessionId: string) => void }): ReactNode {
   const copy = useStudyText()
@@ -16,7 +17,7 @@ export function ReturnButton({ uiSession, onReturn }: { readonly uiSession: unkn
   if (!sessionId || !topic || topic.deletedAt) return null
   return (
     <div className="dt2-return" data-dt2-root="return">
-      <style>{UI_STYLES}</style>
+      <Style css={UI_STYLES} />
       <button type="button" className="dt2-btn" data-dt2-action="return-board" title={copy.returnToBoardHint} onClick={() => onReturn(sessionId)}><Icon name="back" size={16} />{copy.returnToBoard}</button>
     </div>
   )

@@ -1,5 +1,5 @@
 /** 播放台只持有学生这次试验的副本。画面、参数、读数、关键时刻都由学科给出。 */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import type { Control, Params, PhysicsSpec, SceneProps, Study, Metric } from '../../../model/lecture/physics/types.js'
 import type { Moment } from '../../../model/lecture/physics/moments.js'
@@ -86,8 +86,8 @@ export function Bench({ Scene, study, primary, previous, observation, hint: hand
   const timeFor = (end: number) => pair && spec.sharedEnd ? t : spec.loop && t > end && end > 0 ? t % end : Math.min(t, end)
   const now = timeFor(localEnd)
   const { metrics, formula, note, issue } = spec.sample(p, now, zh)
-  const title = zh ? spec.title : spec.en
-  const stops = stopsFor(name, p, localEnd)
+  const title = useMemo(() => (zh ? spec.title : spec.en), [zh, spec])
+  const stops = useMemo(() => stopsFor(name, p, localEnd), [name, p, localEnd, stopsFor])
   // 公共进度条不是 B 组的单组时钟。短组的读数、图面、回看、圈问都使用该组实际采样时刻。
   const frameText = (setup: Params, time: number, end: number) => study?.frame?.(setup, time, zh)
     ?? (spec.illustrative ? `${Math.round(100 * time / end)}%` : clockText(time, end))
@@ -97,17 +97,18 @@ export function Bench({ Scene, study, primary, previous, observation, hint: hand
   const separate = savedTick !== undefined && savedTick !== localTick
   const tick = separate ? `A · ${savedTick}　B · ${localTick}` : localTick
   const describe = (c: Control) => withLabel(zh ? c.label : c.en, amountOf(c, p[c.key]!, zh, true))
+  const controlsText = useMemo(() => spec.controls.map(describe).join(zh ? '，' : ', '), [spec, p, zh])
   const given = comparing ? conditions(name, initial, zh, legacyTime && comparing.marker.timed) : ''
-  const caption = comparing && locked ? `${title} · ${given}` : `${title} · ${localTick} · ${spec.controls.map(describe).join(zh ? '，' : ', ')}`
+  const caption = comparing && locked ? `${title} · ${given}` : `${title} · ${localTick} · ${controlsText}`
   const origin = trial?.origin ?? initial
-  const rulers = spec.controls.map(c => {
+  const rulers = useMemo(() => spec.controls.map(c => {
     const r = rulerFor(c, origin[c.key]!, p)
     if (name === 'heat' && c.key === 'cold') r.max = Math.min(r.max, p.hot!)
     if (name === 'heat' && c.key === 'hot') r.min = Math.max(r.min, p.cold!)
     return r
-  })
+  }), [spec, origin, p, name])
   const main = rulers.find((c) => c.key === selected) ?? rulers[0]!
-  const rate = playbackRate(duration, spec.speed) * (slow || stepping ? 0.25 : 1)
+  const rate = useMemo(() => playbackRate(duration, spec.speed) * (slow || stepping ? 0.25 : 1), [duration, spec, slow, stepping])
   useEffect(() => {
     if (frozen) setOwn((state) => state?.running ? { ...state, running: false } : state)
   }, [frozen])
@@ -240,10 +241,10 @@ export function Bench({ Scene, study, primary, previous, observation, hint: hand
   const tight = compact || !!twin
   const pairHeight = stacked ? study?.pairHeight : undefined
   // 仅让绘图共用两组的轴域，手势和键盘继续用各自的刻度。
-  const chartRulers = pair ? rulers.map((r,i) => {
+  const chartRulers = useMemo(() => pair ? rulers.map((r,i) => {
     const other = rulerFor(spec.controls[i]!, pair[r.key]!, pair)
     return { ...r, min: Math.min(r.min,other.min), max: Math.max(r.max,other.max) }
-  }) : rulers
+  }) : rulers, [pair, rulers, spec])
   const groupLabel = (setup: Params, group: 'A' | 'B') => {
     const at = timeFor(spec.duration(setup))
     const { metrics: values, issue } = spec.sample(setup,at,zh)

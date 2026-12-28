@@ -39,6 +39,7 @@ import type { Goto } from './retell-state.js'
 import { SceneCard } from './scene.js'
 import { BraceCard, TermCard, VersusCard } from './terms.js'
 import { UnitView, WriteCard } from './write.js'
+import { Style } from '../../ui/style.js'
 
 export interface BoardProps extends EndProps {
   readonly player: LecturePlayer
@@ -334,7 +335,7 @@ export function Board({ player, view, notice, plain, look = null, onHear, onRepl
 
   return (
     <div className="dt2-wb-board-wrap">
-      <style>{FONT_FACES}</style>
+      <Style css={FONT_FACES} />
       <div ref={scroller} className="dt2-wb-board" data-dt2-wb-board="" data-retell={talking || undefined} data-pen={onCircle ? '' : undefined} data-covered={talk?.covered && !desk ? '' : undefined} data-desk={desk ? '' : undefined} onWheel={onTouch} onTouchMove={onTouch} onScroll={glance}>
         <div ref={sheet} className="dt2-wb-sheet" data-dt2-wb-size={size} style={{ fontFamily: familyOf(font), fontSize: text }}>
           {desk ? laid(desk) : groups.map((group, index) => {

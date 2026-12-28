@@ -74,6 +74,7 @@ function stored(): BoardPrefs {
 }
 let prefs: BoardPrefs | undefined
 const listeners = new Set<() => void>()
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 const get = (): BoardPrefs => (prefs ??= stored())
 
 export function setBoardPrefs(next: Partial<BoardPrefs>): void {
@@ -83,7 +84,7 @@ export function setBoardPrefs(next: Partial<BoardPrefs>): void {
   for (const listener of [...listeners]) listener()
 }
 export const useBoardPrefs = (): BoardPrefs =>
-  useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, get, () => DEFAULTS)
+  useSyncExternalStore(subscribe, get, () => DEFAULTS)
 
 const face = (url: string, style: string, weight: string): string => `@font-face { font-family: dt2-cmu; src: url(${url}) format("woff2"); font-style: ${style}; font-weight: ${weight}; font-display: block; }`
 /** 自带的字体里没有 H₂O、x⁶ 这样的小数字；让宋体来补，每个会占满一个汉字宽，中间空一截。 */

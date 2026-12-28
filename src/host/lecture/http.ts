@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { splitKey } from '../../model/course/types.js'
 import { continueText, followThrough } from './resume.js'
 import { trialFacts } from './trial.js'
-import { artUrl } from './art.js'
+import { artUrl, coverUrl } from './art.js'
 import { prepAfter, progressOf, stepAt } from '../../model/lecture/guide.js'
 import { TELL_LINES } from '../../model/lecture/retell.js'
 import { LAB_INPUTS, CircledSchema, CursorSchema, LocaleSchema, QUESTION_MAX, SAFE_KEY, ToldLineSchema } from '../../model/lecture/schema.js'
@@ -183,6 +183,10 @@ export function createHandler(deps: HttpDeps): Handler & Pick<ReturnType<typeof 
     try {
       if (path === '/lab-art' && req.method === 'GET') {
         const data = await artUrl(url.searchParams.get('key') ?? '')
+        return data ? send(res, 200, { ok: true, data }) : send(res, 404, { ok: false })
+      }
+      if (path === '/cover' && req.method === 'GET') {
+        const data = await coverUrl(url.searchParams.get('key') ?? '')
         return data ? send(res, 200, { ok: true, data }) : send(res, 404, { ok: false })
       }
       if (path === '/state' && req.method === 'GET') {

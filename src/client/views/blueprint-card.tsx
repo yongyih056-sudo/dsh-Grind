@@ -17,6 +17,7 @@ import { Cover } from '../ui/cover.js'
 import type { Copy } from '../text.js'
 import { countLabel, durationLabel, fill, outlineCountsLabel, useText } from '../text.js'
 import type { BlueprintCard } from './toolview-helpers.js'
+import { Style } from '../ui/style.js'
 
 export interface BlueprintCardBodyProps {
   readonly sessionId: string | undefined
@@ -54,7 +55,7 @@ export function BlueprintCardBody(props: BlueprintCardBodyProps): ReactNode {
       data-dt2-blueprint-card={card.state}
       data-dt2-rev={rev}
     >
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       {body}
     </div>
   )

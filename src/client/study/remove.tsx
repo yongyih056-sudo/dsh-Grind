@@ -1,5 +1,5 @@
 /** 删掉一个主题：先问一句，删完能马上撤销；「最近删除」里还能放回来，或者彻底删掉。 */
-import type { ReactNode } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { daysKept } from '../../model/kept.js'
@@ -10,6 +10,7 @@ import { loadRecall } from './recall-state.js'
 import { eraseTopic, forgetRemoved, goHome, removeTopic, restoreTopic, useStudy } from './state.js'
 import { STUDY_STYLES } from './styles.js'
 import { useStudyText } from './text.js'
+import { Style } from '../ui/style.js'
 
 /** 删掉的不再问，放回来的接着问：回顾要重读一次。 */
 const settled = async (done: Promise<boolean>): Promise<boolean> => { const ok = await done; void loadRecall(); return ok }
@@ -34,6 +35,21 @@ export function RemoveAsk({ topic, forever = false, onClose, onRemoved }: { read
   const copy = useStudyText().removing
   const [state, setState] = useState<'asking' | 'busy' | 'failed'>('asking')
   const id = useId()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => { previous?.focus?.() }
+  }, [])
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Escape') { event.stopPropagation(); onClose(); return }
+    if (event.key !== 'Tab') return
+    const focusable = [...(box.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])]
+    if (focusable.length === 0) return
+    const first = focusable[0]!
+    const last = focusable[focusable.length - 1]!
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  }
   // 上一次删除的「撤销」还摆在底下，会盖住这里的按钮
   useEffect(forgetRemoved, [])
   const go = async (): Promise<void> => {
@@ -41,7 +57,7 @@ export function RemoveAsk({ topic, forever = false, onClose, onRemoved }: { read
     if (await settled((forever ? eraseTopic : removeTopic)(topic.sessionId))) { onClose(); onRemoved?.() } else setState('failed')
   }
   return (
-    <div className="dt2-remove-ask" role="alertdialog" aria-labelledby={id} data-dt2-remove-ask={forever ? 'forever' : 'bin'}>
+    <div ref={box} className="dt2-remove-ask" role="alertdialog" aria-labelledby={id} data-dt2-remove-ask={forever ? 'forever' : 'bin'} onKeyDown={onKeyDown}>
       <b id={id}>{forever ? copy.askForever(topic.title) : copy.ask(topic.title)}</b>
       <p>{forever ? copy.foreverNote : copy.note(topic.mode)}</p>
       {state === 'failed' && <p className="dt2-error" role="alert">{copy.failed}</p>}
@@ -112,7 +128,7 @@ export function GoneBoard({ topic }: { readonly topic: StudyTopic }): ReactNode 
   const copy = useStudyText().removing
   return (
     <div className="dt2-gone-board" data-dt2-root="gone">
-      <style>{STYLES + STUDY_STYLES}</style>
+      <Style css={STYLES + STUDY_STYLES} />
       <p>{copy.goneBoard(topic.title, Math.max(1, daysKept(topic.deletedAt ?? '')))}</p>
       <button type="button" className="dt2-btn" data-dt2-action="restore" onClick={() => putBack(topic.sessionId)}><Icon name="refresh" size={16} />{copy.back}</button>
     </div>

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 const KEY = 'dsh-diagnostic-tutor:plain'
 let plain: boolean | undefined
 const listeners = new Set<() => void>()
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 const get = (): boolean => {
   if (plain === undefined) try { plain = localStorage.getItem(KEY) === '1' } catch { plain = false }
   return plain
@@ -17,7 +18,7 @@ export function setPlain(next: boolean): void {
   for (const listener of [...listeners]) listener()
 }
 export const usePlain = (): boolean =>
-  useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, get, () => false)
+  useSyncExternalStore(subscribe, get, () => false)
 
 const COPY = {
   zh: { name: '界面', full: '有鲸鱼娘', plain: '简约', hint: '简约：不显示鲸鱼娘，课程封面留着。' },

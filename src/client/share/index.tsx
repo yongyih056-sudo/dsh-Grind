@@ -17,13 +17,14 @@ import { provideCover } from '../ui/cover.js'
 import { provideArt } from '../lecture/experiment/art.js'
 import { sharedApi } from './api.js'
 import { SHARE_STYLES } from './styles.js'
+import { Style } from '../ui/style.js'
 
 function Page({ lesson }: { readonly lesson: SharedLesson }): ReactNode {
   const copy = useText()
   const api = useMemo(() => sharedApi(lesson), [lesson])
   return (
     <main className="dt2-shared">
-      <style>{STYLES + SHARE_STYLES}</style>
+      <Style css={STYLES + SHARE_STYLES} />
       <div className="dt2-wb-root"><Stage api={api} shared /></div>
       <footer className="dt2-shared-foot">
         <span>{copy.sharedMade}<a href="https://github.com/SenmuuuuW/dsh-Grind" target="_blank" rel="noreferrer noopener">{copy.sharedPlugin}</a></span>

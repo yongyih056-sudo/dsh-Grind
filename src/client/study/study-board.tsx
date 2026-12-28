@@ -10,6 +10,7 @@ import { BoardView } from '../views/board.js'
 import type { BoardViewProps } from '../views/board.js'
 import { GoneBoard, RemoveHere } from './remove.js'
 import { continueAs, goHome, loadTopic, openSample, showChat, shownMode, topicStarted, useStudy } from './state.js'
+import { Style } from '../ui/style.js'
 
 export interface StudyBoardProps extends BoardViewProps {
   /** 宿主推来的讲课进度信号，变了就重新读白板。 */
@@ -31,7 +32,7 @@ export function StudyBoard({ lectureSignal, ...props }: StudyBoardProps): ReactN
   if (!sessionId || !api || mode !== 'teach') return <BoardView {...props} />
   return (
     <div className="dt2-wb-root" data-dt2-wb-root="" data-dt2-wb-session={sessionId}>
-      <style>{LECTURE_STYLES}</style>
+      <Style css={LECTURE_STYLES} />
       <Stage
         key={sessionId} api={api} signal={lectureSignal}
         prefill={topic ? { topic: topic.title, background: topic.background ?? '' } : undefined}

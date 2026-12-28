@@ -164,7 +164,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
   }), [api, copy.noVoice, run, offline])
   useEffect(() => {
     player.setInstant(matchMedia('(prefers-reduced-motion: reduce)').matches)
-    return () => player.dispose()
+    return () => { voice.current?.voice?.dispose?.(); player.dispose() }
   }, [player])
   // 遇到能先猜的图，停不停下来请他试，由他在设置里定。学法不拦：选了听老师讲，也照样请
   const offer = trying !== 'listen'
@@ -224,6 +224,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
     if (!on || !lecture) { player.setVoice(silentVoice); return }
     const want = lecture.lecture.locale
     if (voice.current?.locale !== want) {
+      voice.current?.voice?.dispose?.()
       voice.current = { locale: want, voice: await chosenVoice(want, choice, (problem) => setNotice(copy.cloudTrouble[problem])) }
       if (!voice.current.voice) setNotice(copy.noVoice)
     }
@@ -237,6 +238,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
   useEffect(() => {
     if (lastChoice.current === choice) return
     lastChoice.current = choice
+    voice.current?.voice?.dispose?.()
     voice.current = null
     if (view.active >= 0) void applyVoice(sound)
   }, [choice])

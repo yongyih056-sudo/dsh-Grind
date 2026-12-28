@@ -81,8 +81,9 @@ function patch(next: Partial<CourseState>): void {
   for (const listener of [...listeners]) listener()
 }
 export const getCourse = (): CourseState => state
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export const useCourse = (): CourseState =>
-  useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, getCourse, getCourse)
+  useSyncExternalStore(subscribe, getCourse, getCourse)
 
 /* ------------------------------------------------------------- 读写 */
 

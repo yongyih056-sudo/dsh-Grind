@@ -16,6 +16,7 @@ import { Choice } from '../ui/answer.js'
 import { TutorFace } from '../ui/tutor.js'
 import { RichText } from './rich-text.js'
 import { matchStoredProbe, resolveConceptLabels } from './toolview-helpers.js'
+import { Style } from '../ui/style.js'
 
 export interface QuestionCardBodyProps {
   readonly sessionId: string | undefined
@@ -86,7 +87,7 @@ export function QuestionCardBody(props: QuestionCardBodyProps): ReactNode {
       data-dt2-probe-id={probeId ?? ''}
       data-dt2-tool-phase={phase}
     >
-      <style>{STYLES}</style>
+      <Style css={STYLES} />
       <div className="dt2-card-head">
         <TutorFace size={24} mood={question ? 'calm' : 'think'} />
         <strong>{copy.askCardTitle}</strong>

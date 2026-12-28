@@ -23,6 +23,7 @@ import { editDraft, getStudy, homeShown, loadTopics, openSample, openTopic, star
 import { STUDY_STYLES } from './styles.js'
 import { progressText, resumeText, useStudyText, whenText } from './text.js'
 import { Today } from './today.js'
+import { Style } from '../ui/style.js'
 
 const KIND_ICONS = { short: 'spark', long: 'route', review: 'clock', paper: 'file' } as const
 
@@ -152,7 +153,7 @@ export function Home({ openable = () => true }: { readonly openable?: (sessionId
   }, [planning])
   return (
     <div ref={root} className="dt2-home" data-dt2-root="home" {...catches}>
-      <style>{STYLES + BOARD_STYLES + STUDY_STYLES}</style>
+      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
       <div className="dt2-home-body" data-first={known.length === 0}>
         <About />
         <Today />

@@ -55,9 +55,10 @@ export const MUCH = 120
 let tray: Tray = { papers: [], kept: null, ways: null }
 let last = 0
 const listeners = new Set<() => void>()
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 const put = (next: Partial<Tray>): void => { tray = { ...tray, ...next }; for (const listener of [...listeners]) listener() }
 export const traysNow = (): Tray => tray
-export const useTray = (): Tray => useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, traysNow, traysNow)
+export const useTray = (): Tray => useSyncExternalStore(subscribe, traysNow, traysNow)
 const change = (key: number, next: Partial<Paper>): void => put({ papers: tray.papers.map((paper) => (paper.key === key ? { ...paper, ...next } : paper)) })
 
 /** 卷子和论文整份都要，不算在「选了几页」里。 */

@@ -17,6 +17,7 @@ import { Trail } from './bar.js'
 import { closeSample, openSample, useStudy } from './state.js'
 import { STUDY_STYLES } from './styles.js'
 import { useStudyText } from './text.js'
+import { Style } from '../ui/style.js'
 
 export function SampleLesson(): ReactNode {
   const copy = useStudyText()
@@ -25,7 +26,7 @@ export function SampleLesson(): ReactNode {
   const from = useStudy().sampleFrom
   return (
     <div className="dt2-shell" data-dt2-root="sample">
-      <style>{STYLES + BOARD_STYLES + STUDY_STYLES}</style>
+      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
       <header className="dt2-bar" data-window-drag="">
         <Trail levels={[{ at: 'leave-sample', label: from === 'home' ? copy.home : copy.sampleFrom, go: closeSample }]} title={copy.sampleName} />
       </header>

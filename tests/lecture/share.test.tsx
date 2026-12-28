@@ -12,6 +12,7 @@ import { createShareHandler, pageOf, SHARE_PREFIX, sharedOf } from '../../src/ho
 import type { LectureView, Picture, Segment, SharedLesson } from '../../src/model/lecture/types.js'
 import { providePictures, resetPicturesForTests } from '../../src/client/lecture/pictures.js'
 import { fileName, ShareButton } from '../../src/client/lecture/share.js'
+import { provideCoverReader } from '../../src/client/ui/cover.js'
 import { Stage } from '../../src/client/lecture/views/stage.js'
 import { PictureToolCard } from '../../src/client/lecture/views/toolcard.js'
 import { sharedApi } from '../../src/client/share/api.js'
@@ -120,6 +121,7 @@ describe('界面', () => {
     expect(ANSWER.kind).toBe('answer')
   })
   it('存成文件：点一下就下载，名字用课名；没做成就说没做成', async () => {
+    provideCoverReader(async () => 'data:image/webp;base64,AAAA')
     const asked: unknown[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => { asked.push([url, JSON.parse(String(init.body))]); return new Response('<!DOCTYPE html>', { status: asked.length === 1 ? 200 : 500 }) })
     Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })

@@ -3,7 +3,7 @@
  * 所有主题都在这里，正在学的也在，免得点过一次就换了地方。能按学没学完筛、能搜；每个主题能置顶、改名、收起来。收起来只是不摆在外面，什么都不会删；真要删的先进「最近删除」。
  */
 import type { KeyboardEvent, ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { isDone } from '../../model/done.js'
 import type { StudyTopic } from '../../model/study.js'
@@ -44,15 +44,31 @@ function Menu({ topic, onRename }: { readonly topic: StudyTopic; readonly onRena
   const copy = useStudyText()
   const [open, setOpen] = useState<'menu' | 'remove' | false>(false)
   const root = useDismiss(open !== false, () => setOpen(false))
+  const menu = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (open !== 'menu') return
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  }, [open])
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+    if (items.length === 0) return
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    if (event.key === 'ArrowDown') { event.preventDefault(); items[(at + 1 + items.length) % items.length]!.focus() }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); items[(at - 1 + items.length) % items.length]!.focus() }
+    else if (event.key === 'Home') { event.preventDefault(); items[0]!.focus() }
+    else if (event.key === 'End') { event.preventDefault(); items[items.length - 1]!.focus() }
+    else if (event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus() }
+  }
   const item = (icon: 'pin' | 'edit' | 'box', label: string, act: () => void): ReactNode => (
     <button type="button" role="menuitem" className="dt2-btn dt2-btn-quiet" data-dt2-do={icon} onClick={() => { setOpen(false); act() }}><Icon name={icon} size={16} />{label}</button>
   )
   return (
     <div ref={root} className="dt2-row-menu" data-open={open !== false}>
-      <button type="button" className="dt2-btn dt2-btn-quiet dt2-btn-icon" aria-haspopup="menu" aria-expanded={open !== false} aria-label={copy.arrange(topic.title)} title={copy.arrangeHint} onClick={() => setOpen(open ? false : 'menu')}><Icon name="more" size={18} /></button>
+      <button ref={trigger} type="button" className="dt2-btn dt2-btn-quiet dt2-btn-icon" aria-haspopup="menu" aria-expanded={open !== false} aria-label={copy.arrange(topic.title)} title={copy.arrangeHint} onClick={() => setOpen(open ? false : 'menu')}><Icon name="more" size={18} /></button>
       {open === 'remove' && <div className="dt2-menu"><RemoveAsk topic={topic} onClose={() => setOpen(false)} /></div>}
       {open === 'menu' && (
-        <div className="dt2-menu" role="menu">
+        <div ref={menu} className="dt2-menu" role="menu" onKeyDown={onMenuKey}>
           {item('pin', topic.pinned ? copy.unpin : copy.pin, () => { void arrangeTopic(topic.sessionId, { pinned: !topic.pinned }) })}
           {item('edit', copy.rename, onRename)}
           {item('box', topic.away ? copy.putBack : copy.putAway, () => { void arrange(topic.sessionId, { away: !topic.away }) })}

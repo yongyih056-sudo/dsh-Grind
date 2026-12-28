@@ -37,8 +37,9 @@ function patch(next: Partial<RecallState>): void {
   for (const listener of [...listeners]) listener()
 }
 const get = (): RecallState => state
+const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export const useRecall = (): RecallState =>
-  useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }, get, get)
+  useSyncExternalStore(subscribe, get, get)
 
 /** 一次最多几题。攒多了也不一下子全摆出来。 */
 const ROUND = 10

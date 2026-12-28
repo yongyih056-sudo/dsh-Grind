@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 
-import { coverOf } from '../ui/cover.js'
+import { coverData } from '../ui/cover.js'
 import { Icon } from '../ui/icons.js'
 import { useText } from './text.js'
 
@@ -12,9 +12,10 @@ const WAIT_MS = 30_000
 export const fileName = (title: string): string => `${title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60) || 'lesson'}.html`
 
 async function pageOf(key: string, topic: string): Promise<Blob> {
+  const cover = await coverData(topic)
   const reply = await fetch('/diagnostic-tutor/share/lesson', {
     method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(WAIT_MS),
-    body: JSON.stringify({ key, cover: coverOf(topic) }),
+    body: JSON.stringify({ key, ...(cover ? { cover } : {}) }),
   })
   if (!reply.ok) throw new Error(`HTTP ${reply.status}`)
   return new Blob([await reply.arrayBuffer()], { type: 'text/html' })

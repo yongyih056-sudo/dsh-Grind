@@ -63,8 +63,13 @@ export function useChoiceKeys(count: number, enabled: boolean, onPick: (index: n
   useEffect(() => {
     if (!enabled) return undefined
     const onKey = (event: globalThis.KeyboardEvent): void => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"], button, a, [role="button"], [role="menuitem"], [role="menu"], [role="dialog"], [role="alertdialog"], [aria-modal="true"]')) return
+      // 只在题目卡片可见、焦点不在别处时响应，免得在别的面板里误答。
+      const question = document.querySelector('[data-dt2-question], [data-dt2-quiz-item]')
+      if (!question || question.closest('[hidden]') || question.getAttribute('aria-hidden') === 'true') return
+      const active = document.activeElement
+      if (active && active !== document.body && !(active instanceof HTMLElement && active.closest('[data-dt2-question], [data-dt2-quiz-item]'))) return
       const index = /^[a-e]$/i.test(event.key) ? event.key.toLowerCase().charCodeAt(0) - 97 : /^[1-5]$/.test(event.key) ? Number(event.key) - 1 : -1
       if (index < 0 || index >= count) return
       event.preventDefault()

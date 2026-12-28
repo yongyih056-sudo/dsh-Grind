@@ -25,6 +25,8 @@ export interface Voice {
   speak(text: string, options: SpeakOptions): () => void
   /** 马上要读的几句，先备着。 */
   prepare?(texts: readonly string[]): void
+  /** 换声音或离开白板时释放缓存（云端语音的 blob URL）。 */
+  dispose?(): void
 }
 
 export const silentVoice: Voice = {

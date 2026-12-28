@@ -18,6 +18,7 @@ import type { Entry, Round } from './recall-state.js'
 import { goHome, openTopic } from './state.js'
 import { STUDY_STYLES } from './styles.js'
 import { useStudyText } from './text.js'
+import { Style } from '../ui/style.js'
 
 type Openable = (sessionId: string) => boolean
 /** 今天到那一天还有几天。 */
@@ -102,7 +103,7 @@ export function RecallPage({ openable }: { readonly openable: Openable }): React
   }
   return (
     <div className="dt2-home dt2-recall-page" data-dt2-root="recall">
-      <style>{STYLES + BOARD_STYLES + STUDY_STYLES + COURSE_STYLES}</style>
+      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES + COURSE_STYLES} />
       <header className="dt2-bar" data-window-drag="">
         <Trail levels={[{ at: 'home', label: copy.home, go: goHome }]} title={copy.recall} />
       </header>
