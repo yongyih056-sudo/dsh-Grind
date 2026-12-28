@@ -12,7 +12,8 @@ import { checkTalk } from '../src/model/lecture/talk.js'
 import { LESSON_KINDS } from '../src/model/lecture/types.js'
 import type { LessonCard, Segment, Step } from '../src/model/lecture/types.js'
 
-const skill = (name: string): string => readFileSync(new URL(`../skills/${name}.md`, import.meta.url), 'utf8')
+/** Checkouts on Windows may use CRLF; markdown fences must match on every platform. */
+const skill = (name: string): string => readFileSync(new URL(`../skills/${name}.md`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 describe('五种课型', () => {
   it('skill 里写的、导师看到的、程序认的是同样五种', () => {

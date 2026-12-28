@@ -66,7 +66,8 @@ it('两个按钮：先用过，才说名字；板子上的花样也够多', () =
 })
 
 it('讲法里的示范，就是这节课真的那三段', () => {
-  const shown = [...readFileSync(new URL('../skills/teach-idea.md', import.meta.url), 'utf8').matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, text]) => JSON.parse(text!) as unknown)
+  const source = readFileSync(new URL('../skills/teach-idea.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  const shown = [...source.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, text]) => JSON.parse(text!) as unknown)
   const real = ([[0, null], [3, '3 个：第一下、第二下、第三下各按什么'], [4, '多按几下，总能碰上']] as const).map(([i, said]) => { const { title, steps, wonder = [] } = reach.parts[i]!; return { kind: 'lesson', title, steps: steps(said, []), wonder: wonder.map(({ q }) => q) } })
   expect(shown).toEqual(real)
 })

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * M0–M2 本机假模型服务（OpenAI Chat Completions 兼容，只监听 127.0.0.1，零 API key）。
  *

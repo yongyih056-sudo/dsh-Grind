@@ -1,2 +1,6 @@
+# Keep every text file LF on Windows too: template literals in the source are
+# copied verbatim into prompts, and a CRLF checkout would change their bytes.
+* text=auto eol=lf
+
 # 公开仓库里放着打包好的程序，填仓库网址就能装。发版时换，不用手改。
 lib/** -text linguist-generated

@@ -89,6 +89,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "~18.3.31",
     "@types/react-dom": "~18.3.7",
+    "fast-check": "^5.0.1",
     "jsdom": "^25.0.1",
     "pdfjs-dist": "6.3.289",
     "react": "^18.3.1",
@@ -99,7 +100,8 @@
     "yaml": "2.9.1"
   },
   "scripts": {
-    "build": "rm -rf lib && tsc -p tsconfig.build.json && tsdown && node tools/lessons/labs/share-index.mjs",
+    "build": "node tools/clean.mjs && tsc -p tsconfig.build.json && tsdown && node tools/lessons/labs/share-index.mjs",
+    "clean": "node tools/clean.mjs",
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm build",
     "test": "vitest run"
