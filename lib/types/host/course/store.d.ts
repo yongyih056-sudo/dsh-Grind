@@ -25,9 +25,12 @@ export declare class CourseStore {
     private readonly lectures;
     constructor(domain: Domain<typeof domainDef>, lectures: {
         tellings(id: string): LectureView[];
+        tellingsMany?(ids: readonly string[]): Map<string, LectureView[]>;
     } | undefined);
     close(): Promise<void>;
     has(sessionId: string): boolean;
+    /** Raw saved course, for lightweight lookups such as which protocols apply. */
+    record(sessionId: string): Course | undefined;
     sessionIds(): string[];
     quizzes(sessionId: string): Quiz[];
     /** 整门课真的删掉，连同小测。课最后删，中途断了下次还找得到。 */

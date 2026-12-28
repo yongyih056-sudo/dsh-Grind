@@ -104,7 +104,9 @@
     "clean": "node tools/clean.mjs",
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:properties": "vitest run tests/property",
+    "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs"
   },
   "dependencies": {
     "katex": "0.16.47",

@@ -110,6 +110,21 @@ export class LectureStore {
 
   /** 讲过的每一遍，最后一个是现在这一遍。 */
   tellings(sessionId: string): LectureView[] { const all = this.#all(sessionId); return all ? tellingsOf(all) : [] }
+  /** 一次扫描取多门课的讲课记录（一门课的各节），不逐节重扫整张 segments 表。 */
+  tellingsMany(sessionIds: readonly string[]): Map<string, LectureView[]> {
+    const ids = new Set(sessionIds)
+    const lectures = this.domain.table('lectures')
+    const records = new Map<string, Lecture>()
+    for (const id of ids) { const lecture = lectures.get(id); if (lecture) records.set(id, lecture) }
+    const grouped = new Map<string, Segment[]>()
+    for (const id of records.keys()) grouped.set(id, [])
+    if (grouped.size > 0) {
+      for (const [, segment] of this.domain.table('segments').entries()) grouped.get(segment.sessionId)?.push(segment)
+    }
+    const out = new Map<string, LectureView[]>()
+    for (const [id, lecture] of records) out.set(id, tellingsOf({ lecture, segments: grouped.get(id)!.sort((a, b) => a.seq - b.seq) }))
+    return out
+  }
   /** 现在这一遍；写了 `no` 就是第几遍。 */
   view(sessionId: string, no?: number): LectureView | undefined { return this.tellings(sessionId).at(no === undefined ? -1 : no - 1) }
   /** 听完了的最近一遍。 */

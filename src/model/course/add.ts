@@ -43,17 +43,28 @@ export function addLessons(plan: readonly PlanLesson[], started: ReadonlySet<str
 
   /** 原来跟前一节隔几天。挪了日子，休息的日子还在。 */
   const gap = new Map(old.map(({ id, day }, i) => [id, Math.max(0, day - (old[i - 1]?.day ?? day))]))
+  // 以后不能再动的课（上过的，或考试卡住的）在哪一天。新加的课和还能挪的旧课都不能越过它。
+  const nextFixed: Array<number | undefined> = []
+  let nearest: number | undefined
+  for (let i = all.length - 1; i >= 0; i -= 1) {
+    nextFixed[i] = nearest
+    const lesson = all[i]!
+    if (!isNew.has(lesson.id) && (fixed || started.has(lesson.id))) nearest = lesson.day
+  }
   let [last, shift] = [1, 0]
   return all.map((lesson, i) => {
     let day = lesson.day
+    const ceiling = nextFixed[i]
     if (isNew.has(lesson.id)) {
-      const next = all.slice(i).find(({ id }) => !isNew.has(id))
       day = Math.max(last, day)
-      if (next && (fixed || started.has(next.id))) day = Math.max(last, Math.min(day, next.day))
+      // 后面最近一节挪不动的课会把新加的日子压住，给中间还能挪的旧课留出顺序。
+      if (ceiling !== undefined) day = Math.max(last, Math.min(day, ceiling))
     } else if (!fixed && !started.has(lesson.id)) {
       const wait = isNew.has(all[i - 1]?.id ?? '') ? Math.min(1, gap.get(lesson.id)!) : 0
       shift = Math.max(shift, last + wait - day)
       day += shift
+      // 挪过的旧课也不能越过下一节上过的或考试卡住的课。
+      if (ceiling !== undefined) day = Math.max(last, Math.min(day, ceiling))
     }
     last = day
     return day === lesson.day ? lesson : { ...lesson, day }

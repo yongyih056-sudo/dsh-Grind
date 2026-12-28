@@ -33,6 +33,8 @@ export declare class LectureStore {
     carry(from: string, to: string): Promise<Carried>;
     /** 讲过的每一遍，最后一个是现在这一遍。 */
     tellings(sessionId: string): LectureView[];
+    /** 一次扫描取多门课的讲课记录（一门课的各节），不逐节重扫整张 segments 表。 */
+    tellingsMany(sessionIds: readonly string[]): Map<string, LectureView[]>;
     /** 现在这一遍；写了 `no` 就是第几遍。 */
     view(sessionId: string, no?: number): LectureView | undefined;
     /** 听完了的最近一遍。 */

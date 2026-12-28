@@ -30,7 +30,8 @@ export type RecallRecord = z.infer<typeof RecallSchema>
 export interface Turn { readonly step: number; readonly due: string | null; readonly right: boolean }
 /** 答完这一次，下次是哪天。 */
 export function turnAfter(step: number, right: boolean, today: string): Turn {
-  const next = right ? step + 1 : 0
+  // 五轮都答对以后就停在最后一档；再答一次也不能跑到 schema 外面。
+  const next = right ? Math.min(step + 1, GAPS.length) : 0
   const gap = GAPS[next]
   return { step: next, right, due: gap === undefined ? null : dayDate(today, gap + 1) }
 }

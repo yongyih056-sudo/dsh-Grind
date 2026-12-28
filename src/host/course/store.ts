@@ -44,7 +44,7 @@ const inOrder = (lessons: PlanLesson[]): PlanLesson[] => tidyUnits(lessons.map((
 
 export class CourseStore {
   #queue: Promise<unknown> = Promise.resolve()
-  constructor(private readonly domain: Domain<typeof domainDef>, private readonly lectures: { tellings(id: string): LectureView[] } | undefined) {}
+  constructor(private readonly domain: Domain<typeof domainDef>, private readonly lectures: { tellings(id: string): LectureView[]; tellingsMany?(ids: readonly string[]): Map<string, LectureView[]> } | undefined) {}
 
   close(): Promise<void> { return this.domain.close() }
 
@@ -55,6 +55,8 @@ export class CourseStore {
   }
 
   has(sessionId: string): boolean { return this.domain.table('courses').get(sessionId) !== undefined }
+  /** Raw saved course, for lightweight lookups such as which protocols apply. */
+  record(sessionId: string): Course | undefined { return this.domain.table('courses').get(sessionId) }
   sessionIds(): string[] { return [...this.domain.table('courses').entries()].map(([id]) => id) }
   quizzes(sessionId: string): Quiz[] {
     return [...this.domain.table('quizzes').entries()].flatMap(([, quiz]) => (quiz.sessionId === sessionId ? [quiz] : []))
@@ -77,7 +79,17 @@ export class CourseStore {
     const course = this.domain.table('courses').get(sessionId)
     if (!course) return undefined
     const found = new Map<string, LectureView[]>()
-    const tellings = (id: string): LectureView[] => { const all = found.get(id) ?? this.lectures?.tellings(lessonKey(sessionId, id)) ?? []; found.set(id, all); return all }
+    const keys = (course.plan?.lessons ?? []).map(({ id }) => lessonKey(sessionId, id))
+    const batch = this.lectures?.tellingsMany?.(keys)
+    if (batch) for (const key of keys) found.set(key, batch.get(key) ?? [])
+    const tellings = (id: string): LectureView[] => {
+      const key = lessonKey(sessionId, id)
+      const have = found.get(key)
+      if (have) return have
+      const all = this.lectures?.tellings(key) ?? []
+      found.set(key, all)
+      return all
+    }
     return courseView({ course, quizzes: this.quizzes(sessionId), lectureOf: (id) => tellings(id).at(-1), pastOf: (id) => tellings(id).slice(0, -1) })
   }
   need(sessionId: string): CourseView {
