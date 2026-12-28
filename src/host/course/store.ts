@@ -75,7 +75,8 @@ export class CourseStore {
     return this.#write(async () => ({ courses: await carryRows(this.domain.table('courses'), from, to), quizzes: await carryRows(this.domain.table('quizzes'), from, to) }))
   }
 
-  view(sessionId: string): CourseView | undefined {
+  /** Course view plus the per-lesson lecture tellings it was built from, so callers can reuse them without rescanning. */
+  viewWithLectures(sessionId: string): { view: CourseView; lectures: Map<string, LectureView[]> } | undefined {
     const course = this.domain.table('courses').get(sessionId)
     if (!course) return undefined
     const found = new Map<string, LectureView[]>()
@@ -90,8 +91,12 @@ export class CourseStore {
       found.set(key, all)
       return all
     }
-    return courseView({ course, quizzes: this.quizzes(sessionId), lectureOf: (id) => tellings(id).at(-1), pastOf: (id) => tellings(id).slice(0, -1) })
+    const view = courseView({ course, quizzes: this.quizzes(sessionId), lectureOf: (id) => tellings(id).at(-1), pastOf: (id) => tellings(id).slice(0, -1) })
+    const byLesson = new Map<string, LectureView[]>()
+    for (const lesson of course.plan?.lessons ?? []) byLesson.set(lesson.id, tellings(lesson.id))
+    return { view, lectures: byLesson }
   }
+  view(sessionId: string): CourseView | undefined { return this.viewWithLectures(sessionId)?.view }
   need(sessionId: string): CourseView {
     const view = this.view(sessionId)
     if (!view) throw new CourseError('not-found', 'this conversation has no course')

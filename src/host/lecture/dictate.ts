@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 
 import type { WebServerLike } from '../http.js'
+import { RateLimiter } from '../limits.js'
 import { guarded } from '../trust-fence.js'
 import { hostKeys } from './speech.js'
 import type { Keys } from './speech.js'
@@ -126,11 +127,13 @@ async function readAudio(req: IncomingMessage): Promise<Buffer | undefined> {
 
 export function createHearHandler(dictation: Dictation): ReturnType<typeof guarded> {
   const json = (res: ServerResponse, status: number, body: unknown): void => { res.statusCode = status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(body)) }
+  const limiter = new RateLimiter(60, 60_000)
   return guarded(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     const route = `${req.method ?? 'GET'} ${url.pathname.replace(HEAR_PREFIX, '')}`
     if (route === 'GET /state') return json(res, 200, { ok: true, ...(await dictation.ways()) })
     if (route !== 'POST /text') return json(res, 404, { ok: false, error: { code: 'not-found' } })
+    if (!limiter.allow('text')) return json(res, 429, { ok: false, error: { code: 'rate-limited' } })
     const way = url.searchParams.get('way')
     const audio = way === 'local' || way === 'cloud' ? await readAudio(req) : undefined
     if (!audio) return json(res, 400, { ok: false, error: { code: 'bad-audio' } })

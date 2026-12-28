@@ -15,6 +15,7 @@ export interface WebServerLike {
 }
 export interface HttpDeps {
     readonly store: LectureStore;
+    readonly log?: (message: string) => void;
     /** 学习者正干等着的，带上 `waits`。 */
     readonly wake: (sessionId: string, text: string, waits?: Waits) => WakeResult;
     readonly running: (sessionId: string) => boolean;

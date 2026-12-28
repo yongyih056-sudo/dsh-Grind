@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -45,24 +45,18 @@ jobs:
       - name: Check public docs, forms and workflow
         if: runner.os == 'Linux' && matrix.node == '24.x'
         run: node tools/ci/check-community.mjs
-      - name: Run portable player and sharing tests
-        if: runner.os != 'Linux'
-        run: pnpm exec vitest run tests/lecture/player.test.ts tests/lecture/said.test.ts tests/lecture/share.test.tsx
-      # 路径的写法各个系统不一样：真的读一份 PDF，光看代码看不出来
-      - name: Read a real PDF on this system
-        if: runner.os != 'Linux'
-        shell: bash
-        run: |
-          pnpm exec tsdown
-          pnpm exec vitest run tests/book/shelf.test.ts
       - name: Run full unit suite
-        if: runner.os == 'Linux'
         run: pnpm test
       - name: Build and inspect the installable package
         if: runner.os == 'Linux'
         shell: bash
         run: |
           pnpm build
+          if [ -n "$(git status --porcelain -- lib)" ]; then
+            echo "lib/ is out of date with the source; run pnpm build and commit the result" >&2
+            git status --porcelain -- lib >&2
+            exit 1
+          fi
           output="$(mktemp -d)"
           pnpm pack --pack-destination "$output"
           python3 tools/ci/check-package.py "$output"

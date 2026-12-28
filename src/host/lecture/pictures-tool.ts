@@ -45,8 +45,8 @@ export function createPictureHandler(pictures: Pictures): ReturnType<typeof guar
     const route = `${req.method ?? 'GET'} ${url.pathname.replace(PICTURE_PREFIX, '')}`
     if (route === 'GET /one') {
       const picture = await pictures.read(url.searchParams.get('pick') ?? '')
-      // 编号定了图就不会变
-      return picture ? json(res, 200, { ok: true, picture }, 'private, max-age=31536000, immutable') : json(res, 404, { ok: false, error: { code: 'not-found' } })
+      // 图片是私有内容：删掉以后浏览器缓存里也不该还留着。
+      return picture ? json(res, 200, { ok: true, picture }, 'no-store') : json(res, 404, { ok: false, error: { code: 'not-found' } })
     }
     if (route === 'GET /settings') return json(res, 200, { ok: true, on: pictures.on })
     if (route === 'POST /on' || route === 'POST /off') {

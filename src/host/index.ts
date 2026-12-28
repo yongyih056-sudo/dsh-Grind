@@ -103,11 +103,12 @@ export async function apply(ctx: Context): Promise<void> {
   moving.start()
   withService(ctx, 'webServer', (target, value) => {
     const server = value as WebServerLike
-    target.effect(() => registerStudyHttp(server, study, recall, (workspaceId) => openRoom(ctx, workspaceId), () => moving.settled(), hostUpdates(ctx)))
+    target.effect(() => registerStudyHttp(server, study, recall, (workspaceId) => openRoom(ctx, workspaceId), () => moving.settled(), hostUpdates(ctx), (message) => ctx.logger.warn(message)))
     target.effect(() => registerSoundHttp(ctx, server))
     target.effect(() => registerHttp(server, {
       store,
       tutorRunning: running,
+      log: (message) => ctx.logger.warn(message),
       prompt: (sessionId, text) => {
         const go = (): ReturnType<typeof promptSession> => promptSession(ctx, sessionId, text)
         return sessionId ? study.during(sessionId, 'review', go) : go()

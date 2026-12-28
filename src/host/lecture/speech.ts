@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import { z } from 'zod'
+import { RateLimiter } from '../limits.js'
 
 import { CLOUD_VOICES } from '../../model/lecture/timing.js'
 import type { WebServerLike } from '../http.js'
@@ -144,10 +145,12 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export function createVoiceHandler(speech: Speech): ReturnType<typeof guarded> {
   const json = (res: ServerResponse, status: number, body: unknown): void => { res.statusCode = status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(body)) }
+  const limiter = new RateLimiter(60, 60_000)
   return guarded(async (req, res) => {
     const route = `${req.method ?? 'GET'} ${new URL(req.url ?? '/', 'http://127.0.0.1').pathname.replace(VOICE_PREFIX, '')}`
     if (route === 'GET /state') return json(res, 200, { ok: true, ready: await speech.keys.ready().catch(() => false) })
     if (route !== 'POST /speak') return json(res, 404, { ok: false, error: { code: 'not-found' } })
+    if (!limiter.allow('speak')) return json(res, 429, { ok: false, error: { code: 'rate-limited' } })
     const parsed = Speak.safeParse(await readJson(req))
     if (!parsed.success) return json(res, 400, { ok: false, error: { code: 'invalid-input' } })
     try {

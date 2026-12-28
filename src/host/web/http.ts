@@ -11,6 +11,7 @@ import type { Books } from '../book/shelf.js'
 import { BookError } from '../book/shelf.js'
 import { webBook } from '../book/web-book.js'
 import type { WebServerLike } from '../http.js'
+import { RateLimiter } from '../limits.js'
 import { guarded } from '../trust-fence.js'
 import { coursesFor, siteOfCourse } from './courses.js'
 import { DeepSeekError } from './deepseek.js'
@@ -35,6 +36,7 @@ export const queryOf = (words: string, locale: 'zh' | 'en'): string => `${words.
 interface Deps { readonly books: Books; readonly deepseek: DeepSeekWeb; readonly read?: Reader | undefined; readonly now?: () => number }
 
 export function createWebHandler({ books, deepseek, read, now = Date.now }: Deps): ReturnType<typeof guarded> {
+  const limiter = new RateLimiter(60, 60_000)
   const kept = new Map<string, { readonly no: number; readonly at: number; readonly hits: Promise<Hit[]> }>()
   let last = 0
   const json = (res: ServerResponse, status: number, body: unknown): void => { res.statusCode = status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(body)) }
@@ -90,6 +92,7 @@ export function createWebHandler({ books, deepseek, read, now = Date.now }: Deps
           return json(res, 200, { ok: true, courses: coursesFor(words, locale), direct: await deepseek.ready(), ...(Words.safeParse(words).success ? { query: queryOf(words, locale) } : {}) })
         }
         case 'POST /search': {
+          if (!limiter.allow('search')) return json(res, 429, { ok: false, error: { code: 'rate-limited' } })
           const wanted = Search.safeParse(await bodyOf(req))
           if (!wanted.success) return json(res, 400, { ok: false, error: { code: 'invalid-input' } })
           const query = queryOf(wanted.data.words, wanted.data.locale)
@@ -100,6 +103,7 @@ export function createWebHandler({ books, deepseek, read, now = Date.now }: Deps
           return json(res, 200, { ok: true, hits: order.slice(0, SHOWN).map(({ hit: { title, url: link, about, date }, at }) => ({ id: `${round}-${at}`, title: title.slice(0, 160), url: link, about: about.replace(/\s+/g, ' ').slice(0, ABOUT), ...(date ? { date: date.slice(0, 10) } : {}) })) })
         }
         case 'POST /add': {
+          if (!limiter.allow('add')) return json(res, 429, { ok: false, error: { code: 'rate-limited' } })
           const wanted = Add.safeParse(await bodyOf(req))
           if (!wanted.success) return json(res, 400, { ok: false, error: { code: 'invalid-input' } })
           return json(res, 200, { ok: true, book: await books.adopt(webBook(await siteOf(wanted.data, gone.signal))) })

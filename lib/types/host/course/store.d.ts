@@ -37,6 +37,11 @@ export declare class CourseStore {
     erase(sessionId: string): Promise<void>;
     /** 整门课照抄到另一个对话名下，返回抄了什么。 */
     carry(from: string, to: string): Promise<Carried>;
+    /** Course view plus the per-lesson lecture tellings it was built from, so callers can reuse them without rescanning. */
+    viewWithLectures(sessionId: string): {
+        view: CourseView;
+        lectures: Map<string, LectureView[]>;
+    } | undefined;
     view(sessionId: string): CourseView | undefined;
     need(sessionId: string): CourseView;
     needLesson(sessionId: string, lessonId: string): LessonView;

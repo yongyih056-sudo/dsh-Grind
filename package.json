@@ -1,5 +1,6 @@
 {
   "name": "dsh-grind",
+  "packageManager": "pnpm@11.7.0",
   "version": "0.3.4",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
   "repository": {
@@ -13,7 +14,7 @@
   "type": "module",
   "license": "SEE LICENSE IN NOTICE",
   "engines": {
-    "dsh": ">=0.3.0-rc.2",
+    "dsh": ">=0.3.0-rc.2 <0.5.0",
     "node": "^22.19.0 || >=24.0.0"
   },
   "main": "lib/host/index.js",
@@ -66,26 +67,28 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-agent": ">=0.3.0-rc.2 <0.5.0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.2 <0.5.0",
     "@deepseek-ai/dsh-storage-domain": ">=0.3.0-rc.2 <0.5.0",
     "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2 <0.5.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",
-    "@deepseek-ai/dsh-agent": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-llm": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-scope": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-storage": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-storage-json": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-agent": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-layout": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-scope": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-projection": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-storage": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-storage-json": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
     "@types/node": "^24.0.0",
     "@types/react": "~18.3.31",
     "@types/react-dom": "~18.3.7",
@@ -104,12 +107,13 @@
     "clean": "node tools/clean.mjs",
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm build",
+    "prepack": "pnpm build",
     "test": "vitest run",
     "test:properties": "vitest run tests/property",
     "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs"
   },
   "dependencies": {
-    "katex": "0.16.47",
+    "katex": "0.19.4",
     "zod": "4.6.7"
   }
 }

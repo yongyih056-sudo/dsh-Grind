@@ -31,6 +31,7 @@ export function registerLectureHttp(ctx: Context, server: WebServerLike, { study
 }): () => void {
   const handler = createHandler({
     ...deps,
+    log: (message) => ctx.logger.warn(message),
     running: (key) => deps.running(splitKey(key).sessionId),
     teaching: (key) => {
       const { sessionId, lessonId } = splitKey(key)

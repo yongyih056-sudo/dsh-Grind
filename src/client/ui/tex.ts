@@ -27,7 +27,11 @@ const tight = (source: string): string => source.replace(/(?<!\\)([(,]\s*)-(\d+(
  */
 const RENAMED = new Set(['accent', 'base', 'fix', 'hbox', 'hdashline', 'hline', 'inner', 'newline', 'overlay', 'overline', 'root', 'rule', 'sizing', 'smash', 'sout', 'stretchy', 'strut', 'tag', 'thinbox', 'underline', 'vbox'])
 export const bothNames = (html: string): string => html.replace(/ class="([^"]*)"/g, (_, names: string) =>
-  ` class="${names.split(' ').flatMap((name) => (RENAMED.has(name) ? [name, `katex-${name}`] : [name])).join(' ')}"`)
+  ` class="${names.split(' ').flatMap((name) => {
+    // KaTeX 0.19 起自己就带 `katex-` 前缀；旧版 DSH 的样式只认不带前缀的名字，两个都写上。
+    const bare = name.startsWith('katex-') ? name.slice('katex-'.length) : name
+    return RENAMED.has(bare) ? [bare, `katex-${bare}`] : [name]
+  }).join(' ')}"`)
 
 /** 写错的公式原样显示，不会让整页出错。 */
 export function tex(source: string, display = false): string {

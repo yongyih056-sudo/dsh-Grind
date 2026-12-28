@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { BookTrouble } from './read.js'
 import type { OfficeKind } from './office.js'
 
-export type AddTrouble = BookTrouble | 'type' | 'too-big' | 'office-size' | 'bad-photo' | 'no-office' | 'not-converted' | 'no-room' | 'incomplete'
+export type AddTrouble = BookTrouble | 'type' | 'too-big' | 'office-size' | 'zip-bomb' | 'bad-photo' | 'no-office' | 'not-converted' | 'no-room' | 'incomplete'
 export class BookError extends Error { constructor(readonly code: AddTrouble) { super(code) } }
 export const MAX_BYTES = { pdf: 5 * 1024 ** 3, office: 50 * 1024 ** 2, photos: 120 * 1024 ** 2 } as const
 

@@ -1,8 +1,8 @@
 /** 界面放资料、看书页用的接口。 */
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { lstat, realpath } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { basename, isAbsolute } from 'node:path'
+import { basename, isAbsolute, relative } from 'node:path'
 import { z } from 'zod'
 
 import { BOOK_ID } from '../../model/book/types.js'
@@ -34,7 +34,14 @@ async function bytesOf(req: IncomingMessage, most: number): Promise<Buffer> {
 }
 
 /** `used`：有没有哪门课还带着这一份。带着的不删。 */
-export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_BYTES.pdf }: Pick<BookSide, 'books' | 'scans' | 'used' | 'uploadBytes'>): ReturnType<typeof guarded> {
+/** 路径在某个根目录里面（Windows 下大小写不敏感）。 */
+function inside(root: string, path: string): boolean {
+  const [a, b] = process.platform === 'win32' ? [root.toLowerCase(), path.toLowerCase()] : [root, path]
+  const rel = relative(a, b)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_BYTES.pdf, importRoots }: Pick<BookSide, 'books' | 'scans' | 'used' | 'uploadBytes' | 'importRoots'>): ReturnType<typeof guarded> {
   const json = (res: ServerResponse, status: number, body: unknown, cache = 'no-store'): void => { res.statusCode = status; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', cache); res.end(JSON.stringify(body)) }
   const fail = (res: ServerResponse, status: number, code: string): void => json(res, status, { ok: false, error: { code } })
   const plain = async <T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<T | undefined> => { try { return schema.safeParse(JSON.parse((await bytesOf(req, 8192)).toString('utf8'))).data } catch { return undefined } }
@@ -73,11 +80,14 @@ export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_
         case 'POST /import': {
           const path = (await plain(req, Import))?.path
           if (path === undefined || !isAbsolute(path)) return fail(res, 400, 'invalid-input')
-          const info = await stat(path).catch(() => undefined)
-          if (!info?.isFile()) return fail(res, 404, 'not-found')
-          if (!/\.(pdf|docx?|pptx?)$/i.test(path)) throw new BookError('type')
-          const stream = createReadStream(path, { highWaterMark: 256 * 1024 })
-          try { return await added(res, books.receive(stream, basename(path), info.size, uploadBytes())) } finally { stream.destroy() }
+          const info = await lstat(path).catch(() => undefined)
+          if (!info || info.isSymbolicLink() || !info.isFile()) return fail(res, 404, 'not-found')
+          const real = await realpath(path).catch(() => undefined)
+          const roots = (await Promise.all((importRoots?.() ?? []).map((root) => realpath(root).catch(() => undefined)))).filter((root): root is string => root !== undefined)
+          if (real === undefined || !roots.some((root) => inside(root, real))) return fail(res, 403, 'outside-workspace')
+          if (!/\.(pdf|docx?|pptx?)$/i.test(real)) throw new BookError('type')
+          const stream = createReadStream(real, { highWaterMark: 256 * 1024 })
+          try { return await added(res, books.receive(stream, basename(real), info.size, uploadBytes())) } finally { stream.destroy() }
         }
         // 以前放过的，换一章接着学时不用再放一次
         case 'GET /list': return json(res, 200, { ok: true, books: (await books.list()).slice(0, 12).map((book) => ({ ...book, used: used(book.id) })) })
@@ -110,9 +120,8 @@ export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_
           const page = await books.page(id, no)
           if (!page) return fail(res, 404, 'not-found')
           const png = await books.picture(id, no)
-          // 编号由内容定，这一页不会变；图没画出来的下次再试，要照着图认字的认完就变了
-          const still = png !== undefined && !(await books.get(id))?.scan?.all.includes(no)
-          return json(res, 200, { ok: true, page, src: png ? `data:image/png;base64,${png.toString('base64')}` : null }, still ? 'private, max-age=31536000, immutable' : 'no-store')
+          // 书页是私有内容：删掉以后浏览器缓存里也不该还留着。
+          return json(res, 200, { ok: true, page, src: png ? `data:image/png;base64,${png.toString('base64')}` : null }, 'no-store')
         }
         case 'POST /forget': {
           const wanted = await plain(req, Forget)

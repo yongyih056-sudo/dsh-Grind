@@ -1,6 +1,6 @@
 /** 书架：放进来、认格式、画页，和界面用的接口。Word、PPT 的转换和画图由假的 Office 顶着；真的那套在 `tools/e2e/book-walk.mjs` 里走。 */
 import { existsSync } from 'node:fs'
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -67,6 +67,28 @@ describe('放进来', () => {
     await expect(bad.add(Buffer.concat([DOCX, PDF]), '新的.docx')).rejects.toMatchObject({ code: 'not-converted' })
   })
 
+  it('解压后会撑爆的 Word/PPT 在转换前就拒掉', async () => {
+    const fake = fakeOffice()
+    const books = new Books(fake.office, dir, readsAs())
+    const bomb = Buffer.concat([Buffer.from('504b0304', 'hex'), Buffer.alloc(4), (() => {
+      const header = Buffer.alloc(46 + 1)
+      header.writeUInt32LE(0x02014b50, 0)
+      header.writeUInt32LE(10, 20)
+      header.writeUInt32LE(1001, 24)
+      header.writeUInt16LE(1, 28)
+      header.write('a', 46)
+      const eocd = Buffer.alloc(22)
+      eocd.writeUInt32LE(0x06054b50, 0)
+      eocd.writeUInt16LE(1, 8)
+      eocd.writeUInt16LE(1, 10)
+      eocd.writeUInt32LE(header.length, 12)
+      eocd.writeUInt32LE(8, 16)
+      return Buffer.concat([header, eocd])
+    })()])
+    await expect(books.add(bomb, 'bomb.docx')).rejects.toMatchObject({ code: 'zip-bomb' })
+    expect(fake.converted).toEqual([])
+  })
+
   it('只有几页是图片的、整本扫描的都收，记下是哪几页；带密码的、太大的不收，也不留东西', async () => {
     const office = fakeOffice().office
     expect(await new Books(office, join(own, 'some'), readsAs({ pages: [sheet(), sheet(), sheet(line(0.1, '只有这一页有几个字能读'))] })).add(PDF, 'a.pdf')).toMatchObject({ blank: [1, 2], scan: { all: [1, 2], todo: [1, 2] } })
@@ -129,7 +151,7 @@ describe('放进来', () => {
 describe('接口', () => {
   const setup = (used = false) => {
     const books = new Books(fakeOffice().office, dir, readsAs(), noEyes, cutForTest)
-    const handler = createBookHandler({ books, scans: new Scans(books, noSeer, noEyes, () => true), used: () => used })
+    const handler = createBookHandler({ books, scans: new Scans(books, noSeer, noEyes, () => true), used: () => used, importRoots: () => [own] })
     return async (path: string, body?: Buffer | object) => {
       const bytes = body === undefined ? [] : [Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))]
       const req = Object.assign(Readable.from(bytes), { method: body === undefined ? 'GET' : 'POST', url: `${BOOK_PREFIX}${path}`, headers: {} })
@@ -146,7 +168,7 @@ describe('接口', () => {
     expect((await call('/list')).body.books).toMatchObject([{ id: book.id, used: false }])
     const page = await call(`/page?id=${book.id}&no=7`)
     expect(page.body.src).toMatch(/^data:image\/png;base64,/)
-    expect(page.cache).toContain('immutable')
+    expect(page.cache).toBe('no-store')
     expect((await call(`/page?id=${book.id}&no=70`)).status).toBe(404)
     expect((await call('/forget', { id: book.id })).body.kept).toBe(false)
     expect((await call('/list')).body.books).toEqual([])
@@ -165,6 +187,18 @@ describe('接口', () => {
     expect(await call('/import', { path: join(own, 'other.json') })).toMatchObject({ status: 422, body: { error: { code: 'type' } } })
     expect((await call('/import', { path: '讲义.pdf' })).status).toBe(400)
     expect((await call('/import', { path: join(own, '没有.pdf') })).status).toBe(404)
+    // 工作区外的文件、指向外面的符号链接都不收
+    const outside = await mkdtemp(join(tmpdir(), 'dtoutside-'))
+    try {
+      const secret = join(outside, 'secret.pdf')
+      await writeFile(secret, PDF)
+      expect(await call('/import', { path: secret })).toMatchObject({ status: 403, body: { error: { code: 'outside-workspace' } } })
+      const link = join(own, 'link.pdf')
+      try {
+        await symlink(secret, link)
+        expect((await call('/import', { path: link })).status).toBe(404)
+      } catch { /* Windows 没有创建符号链接的权限时跳过这一条 */ }
+    } finally { await rm(outside, { recursive: true, force: true }) }
   })
 })
 

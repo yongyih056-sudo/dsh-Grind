@@ -22,6 +22,8 @@ import { Books } from './shelf.js'
 
 export interface BookSide {
   readonly uploadBytes?: () => number
+  /** 允许从电脑里导入的根目录：当前打开的工作区。 */
+  readonly importRoots?: () => string[]
   readonly books: Books
   readonly scans: Scans
   /** 导师翻得到的几份：课本勾了的那几张，卷子的每一张。 */
@@ -33,6 +35,20 @@ export interface BookSide {
 export const bookSide = (ctx: Context, courses: CourseStore, office = hostOffice(ctx), eyes = macEyes(), books = new Books(office, undefined, undefined, eyes)): BookSide => ({
   books,
   uploadBytes: () => hostUploadBytes(ctx as unknown as { get(name: string): unknown }),
+  importRoots: () => {
+    const find = ctx.get as (name: string) => unknown
+    const agents = find.call(ctx, 'agents') as { list?: () => { session?: { header?: { cwd?: string } } }[] } | undefined
+    const policy = find.call(ctx, 'sandboxPolicy') as { resolve?: (request: { session: object }) => { workspaceRoot?: string } } | undefined
+    const roots = new Set<string>()
+    for (const agent of agents?.list?.() ?? []) {
+      const session = agent.session
+      if (!session) continue
+      const cwd = session.header?.cwd
+      if (cwd) roots.add(cwd)
+      try { const root = policy?.resolve?.({ session })?.workspaceRoot; if (root) roots.add(root) } catch { /* 没有权限服务时只用 cwd */ }
+    }
+    return [...roots]
+  },
   scans: new Scans(books, hostSeer(ctx), eyes, office.draws),
   onTable: (sessionId) => { const course = courses.view(sessionId)?.course; return [...(course?.books ?? []), ...(course?.exam?.files ?? []).map((file): CourseBook => ({ ...file, chapters: [], picks: [[1, file.pages]] }))] },
   examOf: (sessionId) => courses.view(sessionId)?.course.exam,

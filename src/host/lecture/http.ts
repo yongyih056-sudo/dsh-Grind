@@ -23,6 +23,7 @@ export interface WebServerLike {
 }
 export interface HttpDeps {
   readonly store: LectureStore
+  readonly log?: (message: string) => void
   /** 学习者正干等着的，带上 `waits`。 */
   readonly wake: (sessionId: string, text: string, waits?: Waits) => WakeResult
   readonly running: (sessionId: string) => boolean
@@ -195,6 +196,7 @@ export function createHandler(deps: HttpDeps): Handler & Pick<ReturnType<typeof 
     } catch (error) {
       if (error instanceof z.ZodError) return send(res, 400, { ok: false, error: { code: 'invalid-input', message: error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') } })
       if (error instanceof LectureError) return send(res, { 'not-found': 404, conflict: 409, 'invalid-input': 400 }[error.code], { ok: false, error: { code: error.code, message: error.message } })
+      deps.log?.(`[diagnostic-tutor] lecture request failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
       send(res, 500, { ok: false, error: { code: 'internal', message: 'the whiteboard could not save this' } })
     }
   }

@@ -39,12 +39,13 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown } catch { return undefined }
 }
 
-type RoomSides = [room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates]
+type RoomSides = [room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, log?: (message: string) => void]
 
-export function createStudyHandler(study: Study, recall?: Recall, room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates): ReturnType<typeof guarded> {
+export function createStudyHandler(study: Study, recall?: Recall, room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, log?: (message: string) => void): ReturnType<typeof guarded> {
   return guarded(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     const route = `${req.method ?? 'GET'} ${url.pathname.replace(STUDY_PREFIX, '')}`
+    try {
     if (route === 'GET /topics') {
       await moved?.()
       await study.sweep()
@@ -68,7 +69,7 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
     if (route === 'POST /room') {
       const parsed = Room.safeParse(await readBody(req))
       if (!parsed.success) return fail(res, 400, 'invalid-input', 'expected {workspaceId}')
-      try { return send(res, 200, { ok: true, sessionId: await room?.(parsed.data.workspaceId) }) } catch (error) { return fail(res, 503, 'no-room', error instanceof Error ? error.message : String(error)) }
+      try { return send(res, 200, { ok: true, sessionId: await room?.(parsed.data.workspaceId) }) } catch (error) { log?.(`[diagnostic-tutor] could not open room: ${error instanceof Error ? error.message : String(error)}`); return fail(res, 503, 'no-room', 'the room could not be opened') }
     }
     if (route === 'POST /open') {
       const parsed = Open.safeParse(await readBody(req))
@@ -96,7 +97,11 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
       try { await study[how](sessionId) } catch { return fail(res, 500, 'internal', 'the change could not be saved') }
       return send(res, 200, { ok: true, topic: study.topic(sessionId) ?? null })
     }
-    fail(res, 404, 'not-found', 'no such route')
+    return fail(res, 404, 'not-found', 'no such route')
+    } catch (error) {
+      log?.(`[diagnostic-tutor] study request failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      return fail(res, 500, 'internal', 'the request could not be completed')
+    }
   })
 }
 

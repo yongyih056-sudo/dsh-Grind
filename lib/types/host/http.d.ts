@@ -25,6 +25,8 @@ export interface HttpDeps {
     readonly prompt: (sessionId: string | undefined, text: string) => PromptResult;
     /** 这个会话的导师是不是正在跑。是运行状态，不是推导结果，所以不放进 GoalView。 */
     readonly tutorRunning: (sessionId: string) => boolean;
+    /** 内部错误只写日志，不把异常文本（可能带绝对路径）回给调用方。 */
+    readonly log?: (message: string) => void;
 }
 export declare function createHttpHandler(deps: HttpDeps): ReturnType<typeof guarded>;
 export declare function registerHttp(server: WebServerLike, deps: HttpDeps): () => void;

@@ -1,6 +1,6 @@
 import type { BookTrouble } from './read.js';
 import type { OfficeKind } from './office.js';
-export type AddTrouble = BookTrouble | 'type' | 'too-big' | 'office-size' | 'bad-photo' | 'no-office' | 'not-converted' | 'no-room' | 'incomplete';
+export type AddTrouble = BookTrouble | 'type' | 'too-big' | 'office-size' | 'zip-bomb' | 'bad-photo' | 'no-office' | 'not-converted' | 'no-room' | 'incomplete';
 export declare class BookError extends Error {
     readonly code: AddTrouble;
     constructor(code: AddTrouble);

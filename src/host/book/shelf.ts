@@ -31,6 +31,7 @@ import { turnedPng } from './png.js'
 import { drawPdf, readPdf, warmReader } from './read.js'
 import type { ReadReply } from './read.js'
 import { BookError, diskError, keepConverted, MAX_BYTES, preflight, stage, typeOf } from './upload.js'
+import { zipBomb } from './zip.js'
 
 export { BookError, MAX_BYTES, typeOf } from './upload.js'
 export type { AddTrouble } from './upload.js'
@@ -153,6 +154,7 @@ export class Books {
     let pdf = bytes
     if (type !== 'pdf') {
       if (!this.office.ready()) throw new BookError('no-office')
+      if ((type === 'docx' || type === 'pptx') && zipBomb(bytes)) throw new BookError('zip-bomb')
       try { pdf = await this.office.toPdf(bytes, id, type) } catch { throw new BookError('not-converted') }
     }
     return this.#keep(id, pdf, name, KINDS[type])

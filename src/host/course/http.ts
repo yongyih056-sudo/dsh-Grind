@@ -34,6 +34,7 @@ const MAX_BODY = 1024 * 1024
 
 export interface CourseHttpDeps {
   readonly search?: Search
+  readonly log?: (message: string) => void
   readonly store: CourseStore
   readonly lectures: LectureStore | undefined
   readonly wake: (sessionId: string, text: string, waits?: Waits) => WakeResult
@@ -115,7 +116,7 @@ const placeText = (view: CourseView, { kind, what, said, during }: PauseView): s
   : kind === 'circle' ? say(view, `我圈住了${what}，问：${said}`, `I circled ${what} and asked: ${said}`) : say(view, `${during ? `讲到「${during}」时，` : ''}我问过：${what}`, `${during ? `During “${during}” ` : ''}I asked: ${what}`))
 const KIND_NAMES = { short: ['短时间搞懂它', 'understand it quickly'], long: ['长期自学', 'study it long-term'], review: ['复习，准备考试', 'review it for an exam'], paper: ['读懂这篇论文', 'understand this paper'] } as const
 
-export function createCourseHandler({ store, lectures, wake, running, onAnswer, save, name, books, exam, search }: CourseHttpDeps): ReturnType<typeof guarded> {
+export function createCourseHandler({ store, lectures, wake, running, onAnswer, save, name, books, exam, search, log }: CourseHttpDeps): ReturnType<typeof guarded> {
   type Extra = Partial<WakeResult>
   const reply = (sessionId: string, extra: Extra = {}): Record<string, unknown> => {
     const view = store.view(sessionId)
@@ -380,6 +381,7 @@ export function createCourseHandler({ store, lectures, wake, running, onAnswer, 
       if (error instanceof z.ZodError) return fail(res, 400, 'invalid-input', error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '))
       if (error instanceof CourseError) return fail(res, { 'not-found': 404, conflict: 409, 'invalid-input': 400 }[error.code], error.code, error.message)
       if (error instanceof SaveError) return fail(res, 409, error.code, 'the notes could not be saved')
+      log?.(`[diagnostic-tutor] course request failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
       fail(res, 500, 'internal', 'the course could not be saved')
     }
   })

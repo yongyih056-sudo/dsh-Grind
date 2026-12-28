@@ -7,6 +7,7 @@ import { Worker } from 'node:worker_threads'
 
 import type { Mark } from '../../model/book/outline.js'
 import type { BookPage } from '../../model/book/types.js'
+import { Semaphore } from '../limits.js'
 
 export type Input = string | Uint8Array
 export interface ReadTask {
@@ -35,6 +36,8 @@ const READER = new URL('../../book-reader.js', import.meta.url)
 const CMAPS = new URL('../../cmaps/', import.meta.url)
 const IDLE_MS = 45_000
 const DRAW_MS = 60_000
+/** 同时最多两个 PDF 线程，避免一次导入很多份时把内存撑爆。 */
+const workers = new Semaphore(2)
 
 /** Windows 路径也要以 / 结尾。 */
 export function folderFor(url: URL, windows = process.platform === 'win32'): string {
@@ -86,7 +89,7 @@ export function warmReader(): { read: typeof readPdf; discard: () => void } {
 }
 
 function run<T>(reader: URL, task: Pick<ReadTask, 'cmaps' | 'draw' | 'sheets'>, source: Input, most: number, instead: (trouble: BookTrouble) => T, progress?: (message: Progress) => T | undefined, warm?: Worker): Promise<T> {
-  return new Promise((resolve) => {
+  return workers.run(() => new Promise<T>((resolve) => {
     const input = typeof source === 'string' ? { file: source } : { data: new Uint8Array(source) }
     const work = { ...task, ...input, wasm: folderFor(new URL('./wasm/', reader)) } satisfies ReadTask
     const worker = warm ?? openWorker(reader, work)
@@ -111,7 +114,7 @@ function run<T>(reader: URL, task: Pick<ReadTask, 'cmaps' | 'draw' | 'sheets'>, 
     worker.once('error', (error: NodeJS.ErrnoException) => done(instead(error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'heavy' : 'unread')))
     worker.once('exit', () => done(instead('unread')))
     if (warm) worker.postMessage(work)
-  })
+  }))
 }
 
 export function readPdf(source: Input, reader: URL = READER, cmaps: URL = CMAPS, sheets?: readonly number[], warm?: Worker): Promise<ReadReply> {

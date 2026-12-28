@@ -9,6 +9,8 @@ import { Scans } from './scans.js';
 import { Books } from './shelf.js';
 export interface BookSide {
     readonly uploadBytes?: () => number;
+    /** 允许从电脑里导入的根目录：当前打开的工作区。 */
+    readonly importRoots?: () => string[];
     readonly books: Books;
     readonly scans: Scans;
     /** 导师翻得到的几份：课本勾了的那几张，卷子的每一张。 */

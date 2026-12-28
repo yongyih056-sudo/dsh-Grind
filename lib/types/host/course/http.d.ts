@@ -8,6 +8,7 @@ import type { CourseStore } from './store.js';
 export declare const COURSE_PREFIX = "/diagnostic-tutor/course";
 export interface CourseHttpDeps {
     readonly search?: Search;
+    readonly log?: (message: string) => void;
     readonly store: CourseStore;
     readonly lectures: LectureStore | undefined;
     readonly wake: (sessionId: string, text: string, waits?: Waits) => WakeResult;
@@ -26,5 +27,5 @@ export interface CourseHttpDeps {
         readonly article?: true | undefined;
     }[]) => Promise<CourseBook[] | undefined>;
 }
-export declare function createCourseHandler({ store, lectures, wake, running, onAnswer, save, name, books, exam, search }: CourseHttpDeps): ReturnType<typeof guarded>;
+export declare function createCourseHandler({ store, lectures, wake, running, onAnswer, save, name, books, exam, search, log }: CourseHttpDeps): ReturnType<typeof guarded>;
 //# sourceMappingURL=http.d.ts.map

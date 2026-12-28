@@ -106,20 +106,23 @@ bench('stateSummary + demosFor (host prompt text)', () => stateSummary(bigLectur
 bench('courseView (40 lessons, 39 with lectures/quizzes)', () => courseView(courseV), 100)
 bench('courseSummary (40 lessons, 78 quizzes)', () => courseSummary(courseViewResult, undefined, localDay), 50)
 
+let segmentScans = 0
 const fakeLectureDomain = {
   table(name) {
     if (name === 'lectures') return { get: (id) => lectureRecords.get(id), entries: () => lectureRecords.entries() }
-    if (name === 'segments') return { entries: () => segmentRecords.entries() }
+    if (name === 'segments') return { entries: () => { segmentScans++; return segmentRecords.entries() } }
     throw new Error(`unexpected table ${name}`)
   },
 }
 const lectureStore = new LectureStore(fakeLectureDomain)
 let tellingCalls = 0
+let lectureViewCalls = 0
+let lectureBestCalls = 0
 const countedLectures = {
   tellings(key) { tellingCalls++; return lectureStore.tellings(key) },
   tellingsMany(keys) { return lectureStore.tellingsMany(keys) },
-  view(key, no) { return lectureStore.view(key, no) },
-  best(key) { return lectureStore.best(key) },
+  view(key, no) { lectureViewCalls++; return lectureStore.view(key, no) },
+  best(key) { lectureBestCalls++; return lectureStore.best(key) },
   need: (key) => lectureStore.need(key),
   sessionIds: () => lectureStore.sessionIds(),
   change: fakeLectureDomain,
@@ -156,9 +159,10 @@ const assembly = { agent: { id: SESSION } }
   let tellCalls = 0
   const originalTellings = countedLectures.tellings.bind(countedLectures)
   countedLectures.tellings = (...args) => { tellCalls++; return originalTellings(...args) }
+  segmentScans = 0; lectureViewCalls = 0; lectureBestCalls = 0
   const courseContext = contexts.find((context) => context.name === 'learning-course:state')
   courseContext.text(assembly)
-  console.log(`per learning-course:state context: CourseStore.view=${viewCalls}, lecture.tellings=${tellCalls}`)
+  console.log(`per learning-course:state context: CourseStore.view=${viewCalls}, lecture.tellings=${tellCalls}, lecture.view=${lectureViewCalls}, lecture.best=${lectureBestCalls}, segments.entries=${segmentScans}`)
 }
 for (const [index, context] of contexts.entries()) {
   bench(`systemPrompt.context[${index}] (${context.name})`, () => context.text(assembly), 10, 2)

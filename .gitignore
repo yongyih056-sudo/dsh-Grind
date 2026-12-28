@@ -1,5 +1,5 @@
 node_modules/
-lib/
+lib/**/*.map
 *.tsbuildinfo
 
 # pnpm keeps its content-addressable store here when it is told to stay local

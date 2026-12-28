@@ -36,6 +36,8 @@ export interface HttpDeps {
   readonly prompt: (sessionId: string | undefined, text: string) => PromptResult
   /** 这个会话的导师是不是正在跑。是运行状态，不是推导结果，所以不放进 GoalView。 */
   readonly tutorRunning: (sessionId: string) => boolean
+  /** 内部错误只写日志，不把异常文本（可能带绝对路径）回给调用方。 */
+  readonly log?: (message: string) => void
 }
 
 const StartBodySchema = z.object({
@@ -279,7 +281,8 @@ export function createHttpHandler(deps: HttpDeps): ReturnType<typeof guarded> {
       if (error instanceof StoreError) {
         return sendError(res, statusForStoreError(error), error.code, error.message)
       }
-      return sendError(res, 500, 'internal-error', error instanceof Error ? error.message : String(error))
+      deps.log?.(`[diagnostic-tutor] request failed: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
+      return sendError(res, 500, 'internal-error', 'the request could not be completed')
     }
   })
 }
