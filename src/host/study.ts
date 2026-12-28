@@ -56,12 +56,23 @@ export class Study {
   readonly #busyWith = new Map<string, StudyMode>()
   /** 正在跑的这一轮是课里的事。 */
   readonly #ours = new Set<string>()
+  /** 同一个会话的迁移/删除排队执行，避免和并发的搬移互相踩。 */
+  readonly #locks = new Map<string, Promise<unknown>>()
 
   constructor(private readonly domain: Domain<typeof studyDomain>, private readonly sides: StudySides) {
     for (const [id, record] of domain.table('sessions').entries()) this.#records.set(id, record)
   }
 
   close(): Promise<void> { return this.domain.close() }
+
+  #withLock<T>(ids: readonly string[], task: () => Promise<T>): Promise<T> {
+    const unique = [...new Set(ids)]
+    const previous = unique.map((id) => this.#locks.get(id) ?? Promise.resolve())
+    const run = Promise.all(previous).then(() => task())
+    const settled = run.catch(() => undefined)
+    for (const id of unique) this.#locks.set(id, settled)
+    return run.finally(() => { for (const id of unique) if (this.#locks.get(id) === settled) this.#locks.delete(id) })
+  }
 
   has(sessionId: string, mode: StudyMode): boolean {
     if (mode === 'course') return this.sides.course?.has(sessionId) === true
@@ -140,16 +151,20 @@ export class Study {
 
   /** 删掉：记录先都留着，只是哪里都不再用它。没存成就当没删，如实报出去。 */
   async remove(sessionId: string): Promise<void> {
-    const before = this.#recordOf(sessionId)
-    if (!before || before.deletedAt) return
-    await this.#put({ ...before, deletedAt: new Date().toISOString() })
-    this.#busyWith.delete(sessionId)
-    // 正忙的是学习者在这个对话里的别的事，就让它做完
-    if (this.#ours.has(sessionId) && this.sides.running(sessionId)) this.sides.stop?.(sessionId)
+    return this.#withLock([sessionId], async () => {
+      const before = this.#recordOf(sessionId)
+      if (!before || before.deletedAt) return
+      await this.#put({ ...before, deletedAt: new Date().toISOString() })
+      this.#busyWith.delete(sessionId)
+      // 正忙的是学习者在这个对话里的别的事，就让它做完
+      if (this.#ours.has(sessionId) && this.sides.running(sessionId)) this.sides.stop?.(sessionId)
+    })
   }
   async restore(sessionId: string): Promise<void> {
-    const { deletedAt, ...before } = this.#records.get(sessionId) ?? {}
-    if (deletedAt !== undefined) await this.#put(before as StudyRecord)
+    return this.#withLock([sessionId], async () => {
+      const { deletedAt, ...before } = this.#records.get(sessionId) ?? {}
+      if (deletedAt !== undefined) await this.#put(before as StudyRecord)
+    })
   }
   async #put(record: StudyRecord): Promise<void> {
     await this.domain.table('sessions').put(record.sessionId, record)
@@ -158,9 +173,11 @@ export class Study {
 
   /** 真的删掉，找不回来了。只删学习者已经删掉的；这个对话的记录最后删，中途断了下次接着删。 */
   async erase(sessionId: string): Promise<void> {
-    if (!this.gone(sessionId)) return
-    await this.sides.activity?.keep(this.#past().past)
-    await this.#wipe(sessionId)
+    return this.#withLock([sessionId], async () => {
+      if (!this.gone(sessionId)) return
+      await this.sides.activity?.keep(this.#past().past)
+      await this.#wipe(sessionId)
+    })
   }
   async #wipe(sessionId: string): Promise<void> {
     const { tutor, lecture, course, forget } = this.sides
@@ -179,22 +196,26 @@ export class Study {
    * 新的那条记着从哪儿来、抄齐没有：没抄齐就断了，抄的作废，原来的照用；抄齐了才断的，下次接着删原来的。
    */
   async carry(from: string, to: string, keep: (rows: Carried) => Promise<void>): Promise<void> {
-    const before = this.#recordOf(from)
-    if (!before || this.#records.has(to)) throw new Error('nothing to move, or the new conversation is taken')
-    const moving: StudyRecord = { ...before, sessionId: to, movedFrom: from }
-    await this.#put(moving)
-    try {
+    return this.#withLock([from, to], async () => {
+      const before = this.#recordOf(from)
+      if (!before || this.#records.has(to)) throw new Error('nothing to move, or the new conversation is taken')
+      const moving: StudyRecord = { ...before, sessionId: to, movedFrom: from }
       const { tutor, lecture, course, carry } = this.sides
-      const rows: Carried = { study: [before], ...(await lecture?.carry(from, to)), ...(await course?.carry(from, to)), ...(await tutor.carry(from, to)), ...(await carry?.(from, to)) }
       const look = (id: string): string => JSON.stringify([lecture?.view(id), course?.view(id), tutor.getSessionLink(id)], (key, value: unknown) => (key === 'sessionId' ? undefined : value))
-      if (look(from) !== look(to)) throw new Error('the copy does not match')
-      await keep(rows)
-      await this.#put({ ...moving, carried: true })
-    } catch (error) {
-      await this.#wipe(to)
-      throw error
-    }
-    await this.#leave(to)
+      const sourceBefore = look(from)
+      await this.#put(moving)
+      try {
+        const rows: Carried = { study: [before], ...(await lecture?.carry(from, to)), ...(await course?.carry(from, to)), ...(await tutor.carry(from, to)), ...(await carry?.(from, to)) }
+        if (look(from) !== sourceBefore) throw new Error('the source changed while copying')
+        if (look(from) !== look(to)) throw new Error('the copy does not match')
+        await keep(rows)
+        await this.#put({ ...moving, carried: true })
+      } catch (error) {
+        await this.#wipe(to)
+        throw error
+      }
+      await this.#leave(to)
+    })
   }
   async #leave(to: string): Promise<void> {
     const { movedFrom, carried: _, ...record } = this.#records.get(to)!
@@ -204,7 +225,7 @@ export class Study {
   /** 上次搬到一半断了的，收拾好。 */
   async settleCarried(): Promise<void> {
     for (const [id, { movedFrom, carried }] of [...this.#records]) {
-      if (movedFrom !== undefined) await (carried ? this.#leave(id) : this.#wipe(id))
+      if (movedFrom !== undefined) await this.#withLock([id, movedFrom], async () => { await (carried ? this.#leave(id) : this.#wipe(id)) })
     }
   }
 

@@ -8,6 +8,7 @@ lib/**/*.map
 
 .DS_Store
 *.log
+tools/bench/*.json
 
 
 # M1 逐会话记录和截图

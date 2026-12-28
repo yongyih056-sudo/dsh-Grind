@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks'
+import { writeFileSync } from 'node:fs'
 import { courseSummary, courseView } from '../../lib/model/course/guide.js'
 import { stateSummary } from '../../lib/model/lecture/guide.js'
 import { demosFor } from '../../lib/host/lecture/demos.js'
@@ -163,6 +164,8 @@ const assembly = { agent: { id: SESSION } }
   const courseContext = contexts.find((context) => context.name === 'learning-course:state')
   courseContext.text(assembly)
   console.log(`per learning-course:state context: CourseStore.view=${viewCalls}, lecture.tellings=${tellCalls}, lecture.view=${lectureViewCalls}, lecture.best=${lectureBestCalls}, segments.entries=${segmentScans}`)
+  writeFileSync(new URL('./state.json', import.meta.url), JSON.stringify({ courseViewCalls: viewCalls, lectureTellingsCalls: tellCalls, lectureViewCalls, lectureBestCalls, segmentScans }, null, 2) + '\n', 'utf8')
+  if (segmentScans > 1) process.exitCode = 1
 }
 for (const [index, context] of contexts.entries()) {
   bench(`systemPrompt.context[${index}] (${context.name})`, () => context.text(assembly), 10, 2)

@@ -17,7 +17,6 @@ import { request } from './request.js'
 const POLL_MS = 10000
 /** 最后一个订阅者离开后，槽位再留这么久；期间有人回来就继续用。 */
 const GRACE_MS = 30_000
-
 export interface SessionGoalSnapshot {
   readonly view: GoalView | null
   /** 导师是不是正在跑（宿主给的运行状态）。还没读到，或宿主没给这个字段时，按在跑处理。 */
@@ -133,15 +132,9 @@ async function readUntilSettled(sessionId: string, slot: SessionSlot): Promise<v
 function ensureRead(sessionId: string, slot: SessionSlot): void {
   if (!slot.reading) void readUntilSettled(sessionId, slot)
 }
-
 function scheduleEvict(sessionId: string, slot: SessionSlot): void {
   if (slot.evict !== null || slot.listeners.size > 0) return
-  slot.evict = setTimeout(() => {
-    slot.evict = null
-    if (slot.listeners.size > 0) return
-    if (slot.reading) { scheduleEvict(sessionId, slot); return }
-    slots.delete(sessionId)
-  }, GRACE_MS)
+  slot.evict = setTimeout(() => { slot.evict = null; if (slot.listeners.size > 0) return; if (slot.reading) scheduleEvict(sessionId, slot); else slots.delete(sessionId) }, GRACE_MS)
 }
 
 /** 立刻拉取该会话的最新 GoalView。返回的 Promise 等到这次调用之后才发出的读取有了结果（成功或失败）。 */

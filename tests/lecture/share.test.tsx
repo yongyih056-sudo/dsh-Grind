@@ -12,7 +12,7 @@ import { createShareHandler, pageOf, SHARE_PREFIX, sharedOf } from '../../src/ho
 import type { LectureView, Picture, Segment, SharedLesson } from '../../src/model/lecture/types.js'
 import { providePictures, resetPicturesForTests } from '../../src/client/lecture/pictures.js'
 import { fileName, ShareButton } from '../../src/client/lecture/share.js'
-import { provideCoverReader } from '../../src/client/ui/cover.js'
+import { provideCoverReader, resetCoverForTests } from '../../src/client/ui/cover.js'
 import { Stage } from '../../src/client/lecture/views/stage.js'
 import { PictureToolCard } from '../../src/client/lecture/views/toolcard.js'
 import { sharedApi } from '../../src/client/share/api.js'
@@ -87,7 +87,7 @@ describe('界面', () => {
     document.body.innerHTML = '<div id="app"></div>'
     root = createRoot(document.getElementById('app')!)
   })
-  afterEach(() => { act(() => root.unmount()); resetPicturesForTests(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+  afterEach(() => { act(() => root.unmount()); resetPicturesForTests(); resetCoverForTests(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
   const settle = async (ms = 0): Promise<void> => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)) }) }
   const press = async (selector: string): Promise<void> => { const el = document.querySelector<HTMLElement>(selector); if (!el) throw new Error(`没有 ${selector}`); await act(async () => { el.click() }); await settle(20) }
 

@@ -37,6 +37,11 @@ pnpm build
 | `pnpm typecheck` | 检查 TypeScript 类型 |
 | `pnpm test` | 运行单元测试 |
 | `pnpm build` | 构建宿主端和客户端，产物写入 `lib/` |
+| `pnpm clean` | 清掉 `lib/`，不重新构建 |
+| `pnpm test:properties` | 只跑 `tests/property/` 下的属性测试 |
+| `pnpm bench` | 构建后跑课程提示词与白板对账的基准（`tools/bench/`） |
+
+`pnpm test` 会先构建；测试直接读 `src/`，不读 `lib/`。`lib/` 是仓库网址安装用的构建产物，改了源码要重新构建并一起提交；CI 会检查它和源码是否同步。
 
 ### 端到端测试
 

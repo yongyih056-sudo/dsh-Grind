@@ -10,6 +10,7 @@
  * The historical data is identical across runs; only the amount grows.
  */
 import { performance } from 'node:perf_hooks'
+import { writeFileSync } from 'node:fs'
 import katex from 'katex'
 
 import { checkSteps } from '../../lib/model/lecture/check.js'
@@ -62,14 +63,18 @@ function time(fn, iterations) {
 }
 
 console.log('parts | actions | checkNumbers ms | checkSteps ms')
+const rows = []
 for (const rounds of [0, 5, 10, 20, 40]) {
   const drawn = history(rounds)
   const iterations = rounds === 0 ? 100 : rounds === 40 ? 10 : 25
   const numbers = time(() => checkNumbers(drawn, steps), iterations)
   const full = time(() => check({ drawn }), Math.max(3, Math.round(iterations / 5)))
   console.log(`${String(rounds).padStart(5)} | ${String(drawn.length).padStart(7)} | ${numbers.toFixed(3).padStart(16)} | ${full.toFixed(3).padStart(13)}`)
+  rows.push({ parts: rounds, actions: drawn.length, checkNumbersMs: +numbers.toFixed(3), checkStepsMs: +full.toFixed(3) })
 }
 
 // Keep the build honest: these fixtures must not start reporting issues.
 const baselineIssues = check({ drawn: history(40) })
 console.log('issues on 40-part fixture:', baselineIssues.length)
+writeFileSync(new URL('./numbers.json', import.meta.url), JSON.stringify({ rows, issues: baselineIssues.length }, null, 2) + '\n', 'utf8')
+if (baselineIssues.length !== 1) process.exitCode = 1

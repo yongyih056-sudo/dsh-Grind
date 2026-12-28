@@ -7,7 +7,7 @@
  */
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { StudyMode, StudyTopic } from '../../model/study.js'
 import { useBoardSignal } from '../goal-store.js'
@@ -39,8 +39,9 @@ const NARROW_WIDTH_PX: Record<StudyMode, number> = { teach: 860, review: 820, co
 /** 订阅宿主中栏当前打开的会话 id。只给宿主对话页上的按钮用，「学习」里开着哪门课看 `StudyWindow`。 */
 export function useCurrentSessionId(uiSession: unknown): string | undefined {
   const adapter = (uiSession as HostUiSessionService | undefined)?.adapter
+  const subscribe = useCallback((onChange: () => void) => adapter?.current.subscribe(onChange) ?? (() => {}), [adapter])
   const key = useSyncExternalStore(
-    (onChange) => adapter?.current.subscribe(onChange) ?? (() => {}),
+    subscribe,
     () => adapter?.current.getSnapshot().key,
     () => undefined,
   )
@@ -77,7 +78,8 @@ function Panel(props: MainPanelProps): ReactNode {
   const study = useStudy()
   const { openable, window } = props
   const currentId = useSyncExternalStore(window.subscribe, window.getSnapshot, window.getSnapshot).key
-  useSyncExternalStore((listener) => openable?.subscribe(listener) ?? (() => {}), () => openable?.getSnapshot() ?? '', () => '')
+  const subscribeOpenable = useCallback((listener: () => void) => openable?.subscribe(listener) ?? (() => {}), [openable])
+  useSyncExternalStore(subscribeOpenable, () => openable?.getSnapshot() ?? '', () => '')
   useEffect(() => { if (currentId) void loadTopic(currentId) }, [currentId])
 
   const topic = currentId ? study.topics[currentId] : null

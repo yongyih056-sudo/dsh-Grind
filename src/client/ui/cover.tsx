@@ -70,6 +70,8 @@ export async function coverData(title: string): Promise<string | undefined> {
   return loading.get(subject)
 }
 export const coverOf = (title: string): string => own ?? loaded.get(subjectOf(title)) ?? ''
+/** 测试用：清掉分享封面和按需读取的缓存。 */
+export function resetCoverForTests(): void { own = undefined; fetchCover = undefined; loaded.clear(); loading.clear() }
 
 /** `draw`：第一次出现时像刚印出来一样，从上往下露出来。 */
 export function Cover({ title, draw = false, className = '' }: { readonly title: string; readonly draw?: boolean; readonly className?: string }): ReactNode {

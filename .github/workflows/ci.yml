@@ -45,8 +45,16 @@ jobs:
       - name: Check public docs, forms and workflow
         if: runner.os == 'Linux' && matrix.node == '24.x'
         run: node tools/ci/check-community.mjs
+      - name: Check generated lab catalogs
+        if: runner.os == 'Linux' && matrix.node == '24.x'
+        run: node tools/lessons/labs/index.mjs --check
       - name: Run full unit suite
         run: pnpm test
+      - name: Benchmark smoke
+        if: runner.os == 'Linux'
+        run: |
+          node tools/bench/numbers.mjs
+          node tools/bench/state.mjs
       - name: Build and inspect the installable package
         if: runner.os == 'Linux'
         shell: bash

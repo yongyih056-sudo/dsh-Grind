@@ -147,9 +147,9 @@ export class DtutorStore {
       const goal = GoalSchema.parse({ v: 1, id: goalId, text, locale: input.locale, createdAt: now, intake, diagnosisEndedByLearner: false })
       const emptyMap = ConceptMapSchema.parse({ v: 1, goalId, rev: 0, concepts: [], edges: [], updatedAt: now })
       const link = SessionLinkSchema.parse({ v: 1, sessionId: input.sessionId, goalId, linkedAt: now })
-      await this.domain.table('goals').put(goalId, goal)
-      await this.domain.table('maps').put(goalId, emptyMap)
-      await this.domain.table('session_links').put(input.sessionId, link)
+      try { await this.domain.table('goals').put(goalId, goal); await this.domain.table('maps').put(goalId, emptyMap); await this.domain.table('session_links').put(input.sessionId, link) } catch (error) {
+        await Promise.allSettled([this.domain.table('session_links').delete(input.sessionId), this.domain.table('maps').delete(goalId), this.domain.table('goals').delete(goalId)]); throw error
+      }
       return this.goalView(goalId)!
     })
   }

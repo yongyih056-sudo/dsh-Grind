@@ -203,26 +203,36 @@ export class LectureStore {
       }
       const { replyTo, answered, remaining, otherRepair, owed, mends } = resolveAnswer(before, input)
       if (discarded.some(s => replyTo.includes(s.id))) throw new LectureError('conflict', 'rejected: cannot discard the question being answered')
-      for (const old of discarded) await table.put(segmentKey(sessionId, old.id), { ...old, dropped: true })
-      const seq = this.#last(sessionId) + 1
-      const { asked, question } = answered[0] ?? {}
-      if (owed && input.missed?.length) await table.put(segmentKey(sessionId, owed.id), { ...owed, missed: [...new Set(input.missed)] })
-      const covers = [...new Set([...(input.covers ?? []), ...answered.flatMap(h => h.point ? [h.point] : [])])]
-      const segment: Segment = {
-        v: 1, id: `s${seq}`, sessionId, seq, kind: input.kind, title: input.title, steps: input.steps, createdAt: new Date().toISOString(),
-        ...(covers.length ? { covers } : {}), ...(input.lost?.length ? { lost: input.lost } : {}),
-        ...(input.correction && input.kind === 'answer' ? { correction: true } : {}), ...(input.more && input.kind === 'answer' ? { more: true } : {}),
-        ...(input.last && input.kind === 'lesson' ? { last: true } : {}),
-        ...(input.kind === 'lesson' && input.wonder?.length ? { wonder: [...new Set(input.wonder)] } : {}), ...(input.kind === 'lesson' && input.card ? { card: input.card } : {}),
-        ...(input.last && input.kind === 'lesson' && input.sheet ? { sheet: input.sheet } : {}),
-        ...(input.kind === 'answer' ? { replyTo } : {}), ...(answered.length > 1 ? { answeredHands: answered } : {}),
-        ...(asked ? { circled: asked } : {}), ...(question ? { question } : {}), ...(mends ? { mends } : {}),
+      const dropped: Segment[] = []
+      let saved: Segment | undefined
+      try {
+        for (const old of discarded) { await table.put(segmentKey(sessionId, old.id), { ...old, dropped: true }); dropped.push(old) }
+        const seq = this.#last(sessionId) + 1
+        const { asked, question } = answered[0] ?? {}
+        if (owed && input.missed?.length) await table.put(segmentKey(sessionId, owed.id), { ...owed, missed: [...new Set(input.missed)] })
+        const covers = [...new Set([...(input.covers ?? []), ...answered.flatMap(h => h.point ? [h.point] : [])])]
+        const segment: Segment = {
+          v: 1, id: `s${seq}`, sessionId, seq, kind: input.kind, title: input.title, steps: input.steps, createdAt: new Date().toISOString(),
+          ...(covers.length ? { covers } : {}), ...(input.lost?.length ? { lost: input.lost } : {}),
+          ...(input.correction && input.kind === 'answer' ? { correction: true } : {}), ...(input.more && input.kind === 'answer' ? { more: true } : {}),
+          ...(input.last && input.kind === 'lesson' ? { last: true } : {}),
+          ...(input.kind === 'lesson' && input.wonder?.length ? { wonder: [...new Set(input.wonder)] } : {}), ...(input.kind === 'lesson' && input.card ? { card: input.card } : {}),
+          ...(input.last && input.kind === 'lesson' && input.sheet ? { sheet: input.sheet } : {}),
+          ...(input.kind === 'answer' ? { replyTo } : {}), ...(answered.length > 1 ? { answeredHands: answered } : {}),
+          ...(asked ? { circled: asked } : {}), ...(question ? { question } : {}), ...(mends ? { mends } : {}),
+        }
+        await table.put(segmentKey(sessionId, segment.id), segment)
+        saved = segment
+        if (answered.length || owed?.repairFor || mends) {
+          await this.domain.table('lectures').put(sessionId, { ...before.lecture, ...projectHands(remaining, otherRepair) })
+        }
+        return { segment, view: this.need(sessionId), discarded: discarded.map(({ id }) => id) }
+      } catch (error) {
+        // 写到一半失败：把新段删掉、旧段恢复，别让板书缺一块。
+        if (saved) await table.delete(segmentKey(sessionId, saved.id)).catch(() => undefined)
+        for (const old of dropped) await table.put(segmentKey(sessionId, old.id), old).catch(() => undefined)
+        throw error
       }
-      await table.put(segmentKey(sessionId, segment.id), segment)
-      if (answered.length || owed?.repairFor || mends) {
-        await this.domain.table('lectures').put(sessionId, { ...before.lecture, ...projectHands(remaining, otherRepair) })
-      }
-      return { segment, view: this.need(sessionId), discarded: discarded.map(({ id }) => id) }
     })
   }
 
@@ -332,7 +342,17 @@ export class LectureStore {
       if (!segment) throw new LectureError('not-found', `no part "${id}"`)
       if (segment.dropped) throw new LectureError('conflict', 'this question was replaced')
       if (segment.steps.at(-1)?.do?.type !== 'ask') throw new LectureError('invalid-input', 'this part has no question')
-      if (segment.reply !== undefined) throw new LectureError('conflict', 'this question is already answered')
+      if (segment.reply !== undefined) {
+        if (segment.reply !== reply || segment.repairFor !== mends) throw new LectureError('conflict', 'this question is already answered')
+        // 上一次可能只写了一半：把缺的补上；已经写完整的就是重复作答。
+        const instant = mends === undefined ? instantAnswer(segment, reply, (segment.repliedAfter ?? Math.max(...segments.map(({ seq }) => seq))) + 1, lecture.locale) : undefined
+        const instantDone = instant === undefined || segments.some((one) => one.id === instant.id)
+        const mendsDone = mends === undefined || lecture.raised || lecture.mends === mends
+        if (instantDone && mendsDone) throw new LectureError('conflict', 'this question is already answered')
+        if (!instantDone && instant) await this.domain.table('segments').put(segmentKey(sessionId, instant.id), instant)
+        if (!mendsDone && mends !== undefined) await this.domain.table('lectures').put(sessionId, { ...lecture, mends })
+        return { view: this.need(sessionId), owed: segment.owed === true }
+      }
       const repliedAfter = Math.max(...segments.map(({ seq }) => seq))
       const instant = mends === undefined ? instantAnswer(segment, reply, repliedAfter + 1, lecture.locale) : undefined
       const owed = reply !== null && !instant
