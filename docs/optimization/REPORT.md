@@ -170,7 +170,7 @@ pnpm build       → 通过（356 experiments, 2562 regions）
 ```sh
 cd D:\ARN\dsh-Grind
 
-# 该目录现在有完整历史（493 commits），不是浅克隆
+# 该目录现在有完整历史，不是浅克隆
 git rev-list --count HEAD
 git branch --show-current      # optimize/comprehensive-2026-12
 
