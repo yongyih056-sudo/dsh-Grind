@@ -84,6 +84,8 @@ export declare function tcpEvent(p: Params, t: number, zh: boolean): {
     f: number;
     word: string;
     ack: number;
+    last: number;
+    slots: number;
 };
 export declare function saw(p: Params): {
     i: number;

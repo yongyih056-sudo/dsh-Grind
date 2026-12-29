@@ -6,6 +6,7 @@ import type { CourseExam } from '../../model/book/exam.js';
 import type { CourseBook, Span } from '../../model/book/types.js';
 import type { CourseStore } from '../course/store.js';
 import { Scans } from './scans.js';
+import { hostSeer } from './seer.js';
 import { Books } from './shelf.js';
 export interface BookSide {
     readonly uploadBytes?: () => number;
@@ -19,7 +20,7 @@ export interface BookSide {
     /** 有没有哪门课还带着这一份。 */
     readonly used: (id: string) => boolean;
 }
-export declare const bookSide: (ctx: Context, courses: CourseStore, office?: import("./office.js").Office, eyes?: import("./eyes.js").Eyes, books?: Books) => BookSide;
+export declare const bookSide: (ctx: Context, courses: CourseStore, office?: import("./office.js").Office, own?: Parameters<typeof hostSeer>[1], eyes?: import("./eyes.js").Eyes, books?: Books) => BookSide;
 /** 开课和补书时照编号把书找出来，记下名字、目录和勾好的范围。有一本找不到就是 undefined。 */
 export declare function broughtBooks({ books }: BookSide, wanted: readonly {
     readonly id: string;

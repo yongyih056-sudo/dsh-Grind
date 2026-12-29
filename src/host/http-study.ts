@@ -3,9 +3,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
 
 import { localDay } from '../model/course/types.js'
+import { PickSchema } from '../model/own-model.js'
 import { SAFE_KEY } from '../model/schema.js'
 import { ArrangeSchema, StudyModeSchema } from '../model/study.js'
 import type { WebServerLike } from './http.js'
+import { ModelGoneError } from './own-model.js'
+import type { OwnModels } from './own-model.js'
 import type { Recall } from './recall.js'
 import type { Study } from './study.js'
 import { guarded } from './trust-fence.js'
@@ -17,6 +20,8 @@ const Session = z.object({ sessionId: z.string().regex(SAFE_KEY) })
 const Room = z.object({ workspaceId: z.string().min(1).max(200) })
 const Open = Session.extend({ mode: StudyModeSchema.optional() })
 const Recalled = z.object({ id: z.string().regex(SAFE_KEY), choice: z.number().int().nonnegative().nullable() })
+/** 空的就是改回跟着 DSH。 */
+const Picked = z.object({ own: PickSchema.nullable() }).strict()
 const Arranged = Session.extend(ArrangeSchema.shape)
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -39,9 +44,9 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown } catch { return undefined }
 }
 
-type RoomSides = [room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, log?: (message: string) => void]
+type RoomSides = [room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, models?: OwnModels, log?: (message: string) => void]
 
-export function createStudyHandler(study: Study, recall?: Recall, room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, log?: (message: string) => void): ReturnType<typeof guarded> {
+export function createStudyHandler(study: Study, recall?: Recall, room?: (workspaceId: string) => Promise<string>, moved?: () => Promise<void>, updates?: Updates, models?: OwnModels, log?: (message: string) => void): ReturnType<typeof guarded> {
   return guarded(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     const route = `${req.method ?? 'GET'} ${url.pathname.replace(STUDY_PREFIX, '')}`
@@ -53,6 +58,16 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
     }
     if (updates && route === 'GET /update') return send(res, 200, { ok: true, ...await updates.view() })
     if (updates && route === 'POST /update') return send(res, 200, { ok: true, ...await updates.start() })
+    if (models && route === 'GET /model') return send(res, 200, { ok: true, own: models.own })
+    if (models && route === 'GET /model/choices') return send(res, 200, { ok: true, ...await models.choices() })
+    if (models && route === 'POST /model') {
+      const parsed = Picked.safeParse(await readBody(req))
+      if (!parsed.success) return fail(res, 400, 'invalid-input', 'expected {own: {provider, model, reasoningEffort?} | null}')
+      try { await models.pick(parsed.data.own) } catch (error) {
+        return error instanceof ModelGoneError ? fail(res, 409, 'model-gone', error.message) : fail(res, 500, 'internal', 'the choice could not be saved')
+      }
+      return send(res, 200, { ok: true, own: models.own })
+    }
     if (route === 'GET /activity') return send(res, 200, { ok: true, ...study.activity() })
     if (route === 'GET /recall') return send(res, 200, { ok: true, ...(recall?.view() ?? { today: localDay(), cards: [], coming: [] }) })
     if (route === 'POST /recall') {
@@ -69,7 +84,10 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
     if (route === 'POST /room') {
       const parsed = Room.safeParse(await readBody(req))
       if (!parsed.success) return fail(res, 400, 'invalid-input', 'expected {workspaceId}')
-      try { return send(res, 200, { ok: true, sessionId: await room?.(parsed.data.workspaceId) }) } catch (error) { log?.(`[diagnostic-tutor] could not open room: ${error instanceof Error ? error.message : String(error)}`); return fail(res, 503, 'no-room', 'the room could not be opened') }
+      try { return send(res, 200, { ok: true, sessionId: await room?.(parsed.data.workspaceId) }) } catch (error) {
+        log?.(`[diagnostic-tutor] could not open room: ${error instanceof Error ? error.message : String(error)}`)
+        return fail(res, 503, error instanceof ModelGoneError ? 'model-gone' : 'no-room', error instanceof ModelGoneError ? error.message : 'the room could not be opened')
+      }
     }
     if (route === 'POST /open') {
       const parsed = Open.safeParse(await readBody(req))

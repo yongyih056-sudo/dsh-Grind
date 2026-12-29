@@ -10,6 +10,7 @@ import type { Study } from '../study.js'
 import { registerHearHttp } from './dictate.js'
 import { API_PREFIX, createHandler } from './http.js'
 import type { Desk } from './desk.js'
+import type { AskEfforts } from './effort.js'
 import type { HttpDeps } from './http.js'
 import type { Pictures } from './pictures.js'
 import { registerPictureHttp } from './pictures-tool.js'
@@ -23,14 +24,16 @@ export function registerSoundHttp(ctx: Context, server: WebServerLike): () => vo
   return () => { for (const dispose of disposers) dispose() }
 }
 
-export function registerLectureHttp(ctx: Context, server: WebServerLike, { study, desk, course, pictures, ...deps }: Pick<HttpDeps, 'store' | 'running' | 'onStudied'> & {
+export function registerLectureHttp(ctx: Context, server: WebServerLike, { study, desk, course, pictures, efforts, ...deps }: Pick<HttpDeps, 'store' | 'running' | 'onStudied'> & {
   readonly study: Study
   readonly desk: Desk
   readonly course: CourseSide | undefined
   readonly pictures: Pictures
+  readonly efforts?: AskEfforts | undefined
 }): () => void {
   const handler = createHandler({
     ...deps,
+    efforts,
     log: (message) => ctx.logger.warn(message),
     running: (key) => deps.running(splitKey(key).sessionId),
     teaching: (key) => {
@@ -47,7 +50,7 @@ export function registerLectureHttp(ctx: Context, server: WebServerLike, { study
     wake: (key, text, waits) => {
       const { sessionId, lessonId } = splitKey(key)
       if (lessonId !== undefined && course) return course.wake(sessionId, text, waits)
-      return study.during(sessionId, 'teach', () => wake(ctx, sessionId, text, { midTurn: study.active(sessionId) === 'teach', waits, desk }))
+      return study.during(sessionId, 'teach', () => wake(ctx, sessionId, text, { midTurn: study.active(sessionId) === 'teach', waits, desk, efforts }))
     },
   })
   const disposers = [

@@ -1,9 +1,3 @@
-/**
- * 板书文字的解析：把模型写的一小段 Markdown 拆成块，再拆成「一笔一笔出现」的最小单位。
- *
- * 宿主端用它检查「要圈的字在不在这块板书里」，界面用它逐字显示和定位，两边用同一份规则，
- * 所以检查通过的圈，界面一定找得到。不依赖 zod、React 和宿主。
- */
 export interface CharUnit {
     readonly kind: 'char';
     readonly ch: string;

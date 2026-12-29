@@ -48,10 +48,15 @@ function Pulse({p,t,zh,compact,counterpart}:SceneProps){
   const freqMax=sl>=.5&&sw<=2?4:2.3/sl
   const V=Math.max(Math.abs(a.a),Math.abs(counterpart?.height??0))||1,D=V*Math.max(sw,sw>=.5&&sw<=2?1:0)
   const u=plane(w,h,-span,span,-V*1.12,V*1.12,{left:64,top:40,bottom:h-half+13,right:43})
-  const g=plane(w,h,0,freqMax,a.a<0?-1.1*D:-.31*D,a.a<0?.31*D:1.1*D,{left:64,top:half+51,bottom:35,right:43})
-  const edge=u.X(a.w/2),line=poly(220,f=>[g.X(f*freqMax),g.Y(pulseAt(a.w,a.a,f*freqMax))])
+  const both=!!p.sides,minF=both?-freqMax:0
+  const g=plane(w,h,minF,freqMax,a.a<0?-1.1*D:-.31*D,a.a<0?.31*D:1.1*D,{left:64,top:half+51,bottom:35,right:43})
+  const edge=u.X(a.w/2),line=poly(both?440:220,q=>{
+    const f=minF+q*(freqMax-minF)
+    return [g.X(f),g.Y(pulseAt(a.w,a.a,f))]
+  })
   const cosine=(f:number)=>a.a*Math.cos(2*Math.PI*a.f*a.w*(f-.5))
   const zero=(zh?'首零点 ':'First null ')+(a.zero===null?'—':clean(a.zero,5)+' Hz')
+  const range=both&&a.zero!==null?(zh?'首零 ±':'Nulls ±')+clean(a.zero,5)+(zh?' Hz   ·   主瓣全宽 ':' Hz   ·   Full width ')+clean(2*a.zero,5)+' Hz':null
   return <g>
     <Label x={w/2} y={20} width={w-10} text={`T = ${clean(a.w,5)} s  ·  A = ${clean(a.a,4)} V`+(zh?'  ·  填色看余弦加权':'  ·  Cosine weighting')} size={17}/>
     <Axes g={u} x="s" y="" xs={[-span,0,span]} ys={a.a?[a.a]:[]}/>
@@ -64,8 +69,14 @@ function Pulse({p,t,zh,compact,counterpart}:SceneProps){
     <polyline points={poly(96,f=>[u.X(a.w*(f-.5)),u.Y(cosine(f))])} stroke={teal} strokeWidth={2.3} fill="none"/>
     <Pin x={edge} y={u.Y(a.a)} color={blue} id="pulse" word={`T = ${a.w} s`} r={8} outline/>
     <Drag cx={edge} cy={u.Y(a.a)} control="width" value={x=>2*u.u(x)} fixed/>
-    <Label x={w/2} y={half+34} width={w-8} size={17} text={(a.zero===a.f?zero:'f = '+clean(a.f,4)+' Hz  ·  '+zero)+'  ·  '+clean(a.value,4)+' V·s'}/>
-    <Axes g={g} x="Hz" y="" xs={[0,freqMax]} ys={a.a?[a.dc]:[]}/>
+    <Label x={w/2} y={half+34} width={w-8} size={17} text={range??((a.zero===a.f?zero:'f = '+clean(a.f,4)+' Hz  ·  '+zero)+'  ·  '+clean(a.value,4)+' V·s')}/>
+    {both&&a.zero!==null&&<rect x={g.X(-a.zero)} y={g.t} width={g.X(a.zero)-g.X(-a.zero)} height={g.b-g.t}
+      fill={teal} opacity=".09" {...spot('main-lobe',range!)}/>}
+    <Axes g={g} x="Hz" y="" xs={both&&a.zero!==null?[-a.zero,0,a.zero]:[0,freqMax]} ys={a.a?[a.dc]:[]}/>
+    {both&&a.zero!==null&&<>
+      <Guide x={g.X(-a.zero)} y={g.t} u={g.X(-a.zero)} v={g.b} color={teal}/>
+      <Pin x={g.X(-a.zero)} y={g.Y(0)} id="negative-null" word={clean(-a.zero,5)+' Hz'} r={7} color={teal} outline/>
+    </>}
     <polyline points={line} stroke={blue} fill="none" strokeWidth={2.6} {...spot('spectrum',zero,'line')}/>
     {a.zero!==null&&<g>
       <Guide x={g.X(a.zero)} y={g.t} u={g.X(a.zero)} v={g.b} color={teal}/>
@@ -73,7 +84,7 @@ function Pulse({p,t,zh,compact,counterpart}:SceneProps){
     </g>}
     <Guide x={g.X(a.f)} y={g.Y(0)} u={g.X(a.f)} v={g.Y(a.value)} color={warm}/>
     <Pin x={g.X(a.f)} y={g.Y(a.value)} color={warm} id="value" word={clean(a.f)+' Hz · '+clean(a.value,4)+' V·s'}/>
-    <Drag cx={g.X(a.f)} cy={g.Y(a.value)} control="time" value={x=>2*a.w*g.u(x)}/>
+    <Drag cx={g.X(a.f)} cy={g.Y(a.value)} control="time" value={x=>2*a.w*(both?Math.abs(g.u(x)):g.u(x))}/>
   </g>
 }
 const bound=(...xs:number[])=>1.22*Math.max(1,...xs.map(Math.abs))

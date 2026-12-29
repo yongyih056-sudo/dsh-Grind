@@ -18,7 +18,7 @@ import { spotsOn } from '../circle/page.js'
 import type { Item } from '../fold.js'
 import type { LecturePlayer } from '../player.js'
 import { ease, useProgress } from './progress.js'
-import { Mark } from './write.js'
+import { Lit, Mark } from './write.js'
 
 /** 再宽，字就比板书还大了。 */
 const WIDEST = 640
@@ -26,6 +26,8 @@ const WIDEST = 640
 const WIDEST_SLIDE = 720
 const WINDOW = 420
 const GLIDE = 560
+/** 页边空白的地方，离左边这么远。 */
+const EDGE = 0.06
 
 /** 这几个框的中间在这一页的多高的地方。 */
 const middleOf = (spots: readonly Spot[] | null | undefined): number | undefined => (spots?.length ? (Math.min(...spots.map(({ y }) => y)) + Math.max(...spots.map(({ y, h }) => y + h))) / 2 : undefined)
@@ -57,6 +59,14 @@ export function Said({ lines }: { readonly lines: readonly string[] }): ReactNod
   return lines.length > 0 && <p className="dt2-wb-page-said">{copy.said}{lines.map((text, i) => <q key={i}>{text}</q>)}</p>
 }
 
+/** 导师给的是百分之几，出了纸边的那一截不要。 */
+const areaOn = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): Spot => ({ x: x / 100, y: y / 100, w: Math.min(w, 100 - x) / 100, h: Math.min(h, 100 - y) / 100 })
+/** 图里标的那一块，旁边写几个字。上面放不下就写在下面。 */
+function Beside({ mark, text, box, wide, player }: { readonly mark: { readonly beat: number }; readonly text: string; readonly box: Spot; readonly wide: number; readonly player: LecturePlayer }): ReactNode {
+  if (useProgress(player, mark.beat) === 0) return null
+  return <span className="dt2-wb-page-note" style={{ left: Math.min(box.x, wide * 0.6), top: box.y > 30 ? box.y - 30 : box.y + box.h + 7, maxWidth: wide - Math.min(box.x, wide * 0.6) - 8 }}>{text}</span>
+}
+
 /** `look`：学习者点了某个圈，要翻回那一处看看。 */
 export function PageCard({ item, player, width, look }: { readonly item: Extract<Item, { kind: 'page' }>; readonly player: LecturePlayer; readonly width: number; readonly look?: { readonly spots: readonly string[]; readonly n: number } | null | undefined }): ReactNode {
   const copy = useBookText()
@@ -71,10 +81,12 @@ export function PageCard({ item, player, width, look }: { readonly item: Extract
   // 不知道字印在哪的页，滑不到讲的那一行，就摆整页
   const cut = high > WINDOW * 1.12 && !(page && adrift(page))
   const shown = cut && !open ? WINDOW : high
-  const found = useMemo(() => item.marks.map(({ action }) => (page ? findOnPage(page, action.snippet ?? '') : null) ?? []), [page, item.marks.length])
-  const boxes = found.map((spots) => spots.map(({ x, y, w, h }) => ({ x: x * wide, y: y * high, w: w * wide, h: h * high })))
+  const found = useMemo(() => item.marks.map(({ action }): Spot[] => action.area ? [areaOn(action.area)] : (page ? findOnPage(page, action.snippet ?? '') : null) ?? []), [page, item.marks.length])
+  const sized = ({ x, y, w, h }: Spot): Spot => ({ x: x * wide, y: y * high, w: w * wide, h: h * high })
+  const boxes = found.map((spots) => spots.map(sized))
 
-  const start = page && focus ? middleOf(findOnPage(page, focus)) : undefined
+  const opening = page && focus ? findOnPage(page, focus) ?? [] : []
+  const start = middleOf(opening)
   const clamp = (value: number): number => Math.max(0, Math.min(high - shown, value))
   const rest = item.marks.reduce((now, { action }, i) => {
     const at = middleOf(found[i])
@@ -105,7 +117,8 @@ export function PageCard({ item, player, width, look }: { readonly item: Extract
         <div className="dt2-wb-page-view" data-above={top > 4 ? '' : undefined} data-below={top + shown < high - 4 ? '' : undefined} style={{ width: wide, height: shown }}>
           <div ref={paper} className="dt2-wb-page-paper" data-book={book} data-no={no} role="img" aria-label={label} style={{ width: wide, height: high }}>
             {sheet ? <Face sheet={sheet} wide={wide} high={high} /> : <p className="dt2-wb-page-wait"><i /><i /><i /><i /><span>{copy.turning}</span></p>}
-            <svg className="dt2-wb-marks" aria-hidden="true">{item.marks.map((mark, i) => <Mark key={mark.beat} mark={mark} boxes={boxes[i] ?? []} player={player} />)}</svg>
+            <svg className="dt2-wb-marks" aria-hidden="true">{item.marks.length === 0 && part === 1 && <Lit boxes={opening.map(sized)} edge={wide * EDGE} />}{item.marks.map((mark, i) => <Mark key={mark.beat} mark={mark} boxes={boxes[i] ?? []} player={player} lit={i === item.marks.length - 1} edge={wide * EDGE} />)}</svg>
+            {item.marks.map((mark, i) => mark.action.area && mark.action.note && boxes[i]?.[0] && <Beside key={mark.beat} mark={mark} text={mark.action.note} box={boxes[i][0]} wide={wide} player={player} />)}
           </div>
         </div>
       )}

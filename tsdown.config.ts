@@ -19,7 +19,7 @@
  * string whose selectors all carry the plugin prefix, and each plugin root
  * renders it inside its own tree (no global stylesheet is injected).
  *
- * The host half has one bundled file as well: `lib/book-reader.js`, the thread
+ * The host half has one bundled file as well: `lib/book-reader.js`, the process
  * that reads a PDF. pdf.js (Apache-2.0) is inlined there with its character
  * maps and its license next to it, so installing the plugin does not pull in the 40 MB package.
  *
@@ -59,6 +59,21 @@ const onlyFaces = {
   name: 'only-faces',
   // Module ids use backslashes on Windows; normalize before matching the art folder.
   load: (id: string) => (/\/ui\/art\/(?!(?:tutor-(?:calm|talk|think)|(?:react|thing)-\w+)\.webp)[\w-]+\.webp$/.test(id.replaceAll('\\', '/')) ? { code: "export default ''", moduleType: 'js' as const } : null),
+}
+
+/**
+ * pdf.js 一加载就去找 `@napi-rs/canvas`，那是一块编译好的画图程序。我们只取字和现成的图，用不着。
+ * 可是别的插件要是装了它（依赖 pdfjs-dist 4 的都会带上），就会被一起加载进来；以前在线程里读，读完就关，
+ * 在 Windows 上会让整个 DSH 跟着崩掉。所以打包时去掉，不去找。
+ */
+const noCanvas = {
+  name: 'no-native-canvas',
+  transform(code: string, id: string): string | undefined {
+    if (!/pdfjs-dist[\\/]legacy[\\/]build[\\/]pdf\.mjs$/.test(id)) return undefined
+    const call = 'require("@napi-rs/canvas")'
+    if (!code.includes(call)) throw new Error('pdf.js 换了写法：看看它怎么加载 @napi-rs/canvas，再改这里')
+    return code.replaceAll(call, 'undefined')
+  },
 }
 
 export default defineConfig([
@@ -107,9 +122,10 @@ export default defineConfig([
     ],
     outputOptions: { entryFileNames: 'share.js', banner: '/*!\n' + sharedCredits.replaceAll('*/', '* /') + '\n*/' },
   },
-  // 读 PDF 的线程，由 `host/book/read.ts` 打开。取文字，也拿扫描页上的图；`wasm` 里是解黑白扫描件和 JPEG 2000 用的。
+  // 读 PDF 的进程，由 `host/book/read.ts` 打开。取文字，也拿扫描页上的图；`wasm` 里是解黑白扫描件和 JPEG 2000 用的。
   {
     entry: { 'book-reader': 'src/host/book/reader.ts' },
+    plugins: [noCanvas],
     outDir: 'lib',
     format: 'esm',
     platform: 'node',

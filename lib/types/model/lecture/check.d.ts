@@ -20,7 +20,7 @@ export interface CheckInput {
     /** 这张图拿到了没有，返回原因，拿到了返回 null。不给就不查。 */
     readonly checkPick?: ((pick: string) => string | null) | undefined;
     /** 这份资料的这一页上有哪些字；翻不到就返回原因。不给就是这节课没有带资料。 */
-    readonly pageOf?: ((book: string, page: number) => BookPage | string) | undefined;
+    readonly pageOf?: ((book: string, page: number, /** 要按位置标，得先看过那一页的图。 */ area?: boolean) => BookPage | string) | undefined;
     /** 往年卷子上的这一题印着哪些字，一块一块的；没有这一题就返回原因。 */
     readonly questionOf?: ((q: string) => readonly Pick<BookPage, 'lines'>[] | string) | undefined;
     /** 论文上要剪的这一块印着哪些字，一块一块的；剪不出来就返回原因。 */

@@ -1,4 +1,4 @@
-/** 只在读书线程里打开文件。禁用 pdf.js 的预取，按它要的偏移读交叉引用表、字体和页。 */
+/** 只在读书的进程里打开文件。禁用 pdf.js 的预取，按它要的偏移读交叉引用表、字体和页。 */
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
 import { PDFDataRangeTransport } from 'pdfjs-dist/legacy/build/pdf.mjs'
 

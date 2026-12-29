@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CourseBoard } from '../src/client/course/index.js'
 import { getCourse, loadCourse, openLesson, resetCourseForTests, showRoute } from '../src/client/course/state.js'
 import { CourseToolCard } from '../src/client/course/toolcard.js'
-import { CMU, familyOf, setBoardPrefs, SYSTEM } from '../src/client/lecture/prefs.js'
+import { CMU, FONT_FACES, familyOf, setBoardPrefs, SYSTEM } from '../src/client/lecture/prefs.js'
 import { Tune } from '../src/client/lecture/views/controls.js'
 import { setLocale } from '../src/client/text.js'
 import { courseView } from '../src/model/course/guide.js'
@@ -529,6 +529,13 @@ describe('对话里的卡片', () => {
 })
 
 describe('白板的字体和字号', () => {
+  it('上标、下标的小数字都用同一款字体，不从宋体里取：有的华文宋体把 ¹ 画成带斜杠的', () => {
+    const ranges = [...FONT_FACES.matchAll(/font-family: dt2-small;[^}]*unicode-range: ([^;]+);/g)].flatMap(([, list]) => list!.split(',').map((one) => one.trim().slice(2).split('-').map((code) => Number.parseInt(code, 16))))
+    const covered = (ch: string): boolean => ranges.some(([from, to = from]) => ch.codePointAt(0)! >= from! && ch.codePointAt(0)! <= to!)
+    expect(Array.from('⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ₀₁₂₃₄₅₆₇₈₉ₙₖ').filter((ch) => !covered(ch))).toEqual([])
+    // 平常的字还是照选好的字体
+    expect(Array.from('1=N即½°').filter(covered)).toEqual([])
+  })
   const tune = <Tune player={{ setRate: () => {}, setMuted: () => {}, setVoice: () => {} } as never} view={{ rate: 1, pace: 'flow' } as never} sound locale="zh" onSound={() => {}} />
   it('选了就记住，自己填的名字不会混进别的样式', async () => {
     const it = await render(tune)
@@ -536,7 +543,7 @@ describe('白板的字体和字号', () => {
     await press($(it, '[data-dt2-size="large"]'))
     const pick = $(it, '[data-dt2-font]') as HTMLSelectElement
     await act(async () => { pick.value = SYSTEM; pick.dispatchEvent(new Event('change', { bubbles: true })) })
-    expect(JSON.parse(localStorage.getItem('dsh-diagnostic-tutor:board')!)).toEqual({ font: SYSTEM, size: 'large', voice: '', trying: 'ask', sound: true })
+    expect(JSON.parse(localStorage.getItem('dsh-diagnostic-tutor:board')!)).toEqual({ font: SYSTEM, size: 'large', voice: '', trying: 'ask', sound: true, effort: '' })
     expect(familyOf(CMU)).toMatch(/^dt2-cmu, dt2-small, "Songti SC"/)
     expect(familyOf('x"; } body { color: red')).not.toMatch(/[;{}]/)
   })

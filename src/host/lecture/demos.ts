@@ -52,9 +52,9 @@ export function demosFor(view: LectureView | undefined, lesson: PlanLesson | und
       if (point) offer(model, `card term ${point}`, sure)
   }
 
-  const direct = boardGuidance(scope, card?.see?.map(item => item.what) ?? [])
-  const guidance = !direct && words.length ? boardGuidance(scope, words) : direct
   const full = demoSettings([...ready.keys()])
+  const direct = boardGuidance(scope, card?.see?.map(item => item.what) ?? [], full)
+  const guidance = !direct && words.length ? boardGuidance(scope, words, full) : direct
   const sources = [...full.keys()].map(name => `${name} from ${ready.get(name)}`)
   const rest = [...ready, ...near].filter(([name]) => !full.has(name))
   const list = (compact: boolean): string => {

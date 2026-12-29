@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { LessonNotes, Slip } from '../../model/course/notes.js'
 import type { CourseView, LessonView, PauseView } from '../../model/course/types.js'
-import { familyOf, useBoardPrefs } from '../lecture/prefs.js'
+import { familyOf, SMALL, useBoardPrefs } from '../lecture/prefs.js'
 import { pauseName, saysWhy } from '../lecture/views/pauses.js'
 import { SheetView } from '../lecture/views/sheet.js'
 import { Said } from '../lecture/views/told.js'
@@ -96,6 +96,8 @@ export function Notes({ view }: { readonly view: CourseView }): ReactNode {
           <p className="dt2-muted">{covered ? copy.coveredHint : copy.notesHint}</p>
         </div>
       </header>
+      {/* 白板没开着的时候，小数字的字体要自己带上 */}
+      <style>{SMALL}</style>
       <div className="dt2-notes-tools">
         <button type="button" className={covered ? 'dt2-btn' : 'dt2-btn dt2-btn-accent'} data-dt2-action="cover-notes" aria-pressed={covered} onClick={() => setCovered(!covered)}><Icon name={covered ? 'eye' : 'hide'} size={16} />{covered ? copy.uncover : copy.cover}</button>
         <button type="button" className="dt2-btn" data-dt2-action="save-notes" onClick={() => { void save() }}><Icon name="folder" size={16} />{copy.saveNotes}</button>

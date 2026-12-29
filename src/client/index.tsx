@@ -21,9 +21,9 @@ import { COURSE_TOOLS, CourseToolCard } from './course/toolcard.js'
 import { PANEL_ID } from './layout/index.js'
 import { registerWorkspaceSlots } from './layout/slots.js'
 import { ListenToolCard, PictureToolCard, ToolCard as LectureToolCard } from './lecture/views/toolcard.js'
-import { createStudyHost, openableSessions } from './study/host.js'
+import { createStudyHost, openableSessions, relistLost } from './study/host.js'
 import { updatingFrom } from './study/update.js'
-import { bindStudyHost, getStudy, showBoard, shownMode } from './study/state.js'
+import { bindStudyHost, getStudy, showBoard, shownMode, watchStudy } from './study/state.js'
 import { bindHostLocale } from './text.js'
 import { mountBlueprintRow } from './views/blueprint-row.js'
 import { mountQuestionRow } from './views/question-row.js'
@@ -61,6 +61,7 @@ export function apply(ctx: Context): void {
   const studyHost = createStudyHost(ctx, () => layout?.selectPanel(panelRef))
   ctx.effect(() => bindStudyHost(studyHost))
   ctx.effect(() => () => studyHost.close())
+  ctx.effect(() => relistLost(ctx, { ids: () => getStudy().order ?? [], watch: watchStudy }))
 
   /** 打开这个对话的白板，停在指定的那一边。 */
   const openBoard = (mode: StudyMode, sessionId?: string): void => {

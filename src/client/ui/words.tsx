@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 
+import { struck } from '../../model/text.js'
 import { InlineRichText, RichText } from '../views/rich-text.js'
 import { tex } from './tex.js'
 
@@ -18,7 +19,7 @@ function withMath(text: string, plain: Plain): ReactNode {
 /** 加粗。`2**3**2` 和 `**kwargs` 是代码，不算：开头的星号前面不能是字母数字，里外都不能贴着空格。 */
 const BOLD = /((?<![\w)\]*])\*\*(?![\s*])[^*\r\n]*[^*\s]\*\*(?!\w))/
 const dress = (plain: Plain) => (text: string): ReactNode =>
-  text.split(BOLD).map((piece, i) => (i % 2 === 1 ? <b key={i}>{withMath(piece.slice(2, -2), plain)}</b> : <Fragment key={i}>{withMath(piece, plain)}</Fragment>))
+  struck(text).split(BOLD).map((piece, i) => (i % 2 === 1 ? <b key={i}>{withMath(piece.slice(2, -2), plain)}</b> : <Fragment key={i}>{withMath(piece, plain)}</Fragment>))
 const dressed = dress(asIs)
 
 /** 题目、选项、原因：可能有代码块。 */

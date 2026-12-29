@@ -60,7 +60,7 @@ export interface StudyState {
   /** 窗口窄、一次只看一边时，现在看的是哪边。 */
   readonly side: 'board' | 'chat'
   readonly starting: boolean
-  readonly startError: 'failed' | 'no-workspace' | null
+  readonly startError: 'failed' | 'no-workspace' | 'model-gone' | null
 }
 
 const EMPTY_DRAFT: Draft = { kind: 'short', topic: '' }
@@ -83,9 +83,9 @@ function patch(next: Partial<StudyState>): void {
 const putTopic = (sessionId: string, topic: StudyTopic | null): void => patch({ topics: { ...state.topics, [sessionId]: topic } })
 
 export const getStudy = (): StudyState => state
-const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+export const watchStudy = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 export function useStudy(): StudyState {
-  return useSyncExternalStore(subscribe, getStudy, getStudy)
+  return useSyncExternalStore(watchStudy, getStudy, getStudy)
 }
 /** 这个对话现在该显示哪一边；还没读到或是普通对话时没有。 */
 export function shownMode({ topics, peek }: StudyState, sessionId: string): StudyMode | undefined {
@@ -281,6 +281,9 @@ async function settleSession(target: StudyHost): Promise<string | undefined> {
   return sessionId
 }
 
+/** 换了模型以后，先建好还没用上的对话就不要了。 */
+export const forgetSpare = (): void => { spare = undefined }
+
 /** 没写题目，就用带来的东西起名。 */
 function titleOf({ names, chapter, papers, exams, books, articles }: NonNullable<ReturnType<typeof broughtNow>>): string {
   const copy = bookText(getLocale())
@@ -309,7 +312,7 @@ export async function startTopic(): Promise<void> {
       await topicStarted(sessionId)
       patch({ place: 'study', side: 'board' })
     } else {
-      patch({ startError: error instanceof NoWorkspaceError ? 'no-workspace' : 'failed' })
+      patch({ startError: error instanceof NoWorkspaceError ? 'no-workspace' : error instanceof ApiError && error.code === 'model-gone' ? 'model-gone' : 'failed' })
     }
   } finally {
     patch({ starting: false })

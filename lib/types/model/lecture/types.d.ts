@@ -22,12 +22,19 @@ export interface DeriveAction {
 }
 export type MarkStyle = 'circle' | 'highlight' | 'underline';
 /** `note`：圈完在旁边手写的几个字，说明圈住的是什么。 */
+/** `area`：书页上的一块插图，从左上角算起，占整页宽和高的百分之几。这时 `snippet` 是那块东西的名字。 */
 export interface MarkAction {
     type: 'mark';
     target: string;
     snippet: string;
     style: MarkStyle;
     note?: string | undefined;
+    area?: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+    } | undefined;
 }
 /** 划掉板上讲错的东西。`snippet` 是便签里的几个字；不写就是整样都错了。 */
 export interface CrossAction {

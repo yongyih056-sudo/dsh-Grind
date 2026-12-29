@@ -40,8 +40,11 @@ for (const s of body.statements) {
 const guards = new Map(), models = new Set(), drawings = new Set()
 function register(node, key, value, replace) {
   guards.set(node, [key,replace])
-  if (ts.isIdentifier(value)) drawings.add(key)
-  if (value.getText(file).includes('cue:') || value.getText(file).includes('controls:')) models.add(key)
+  // 实验可以先写成一个常量再登记（{gpio: output}）。顺着名字看它是不是一份实验，不然就是画面。
+  const from = ts.isIdentifier(value) ? declarations.get(symbol(value))?.initializer : value
+  const text = from && !ts.isArrowFunction(from) ? from.getText(file) : ''
+  if (text.includes('cue:') || text.includes('controls:')) models.add(key)
+  else if (ts.isIdentifier(value)) drawings.add(key)
 }
 for (const d of globals) {
   const obj = d.initializer

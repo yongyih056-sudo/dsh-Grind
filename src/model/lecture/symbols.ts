@@ -47,7 +47,7 @@ type Op = { readonly tex: string; readonly kind: 'rel' | 'add' | 'times' | 'over
 const NUMBER = new RegExp(`\\d+(?:\\.\\d+)?|[${CN}]+(?:点[零〇一二三四五六七八九]+)?`, 'y')
 const VARIABLE = /[dD]elta\s+([a-z])(?![a-zA-Z])|(alpha|beta|gamma|theta|lambda|omega|sigma|phi|mu)(?![a-zA-Z])|([a-zA-Z]'{0,2})(?:_?(\d))?(?:\s*\(([a-z0-9])\)|(?:\s*方括号\s*|\[)(\d+|[a-z](?![a-zA-Z]))\]?)?(?![a-zA-Z\d_])/y
 /** 字母不是式子里的字母：`60 km/h`、`I have a cat`、`x-ray`、`v2.0`、`for i in`。 */
-const IN_WORDS = /(?:[a-zA-Z\d_'’/.]|[a-zA-Z\d]-|[a-zA-Z]{2,}\s+|['’][a-zA-Z]\s+|\d\s+|\bI\s+)$/
+const IN_WORDS = /(?:[a-zA-Z\d_'’/.Δ]|[a-zA-Z\d]-|[a-zA-Z]{2,}\s+|['’][a-zA-Z]\s+|\d\s+|\bI\s+)$/
 const WORDS_AFTER = /^(?:\s*\/|[-'’.]\s?[a-zA-Z]|\.\d|\s+[a-zA-Z]{2,}(?<!\s(?:delta|Delta|alpha|beta|gamma|theta|lambda|omega|sigma|phi|mu)))/
 /** 直接写在数字后面，还像系数的字母。`5s`、`3D`、`4K` 不算。 */
 const AFTER_DIGIT = /^(?:[abcnrtuvwxyz]|delta|alpha|beta|theta|lambda|mu|phi|sigma|omega|gamma)/i
@@ -134,6 +134,13 @@ function termAt(text: string, at: number): Term | 'unsure' | undefined {
     }
     if (spots.length > 1) return { tex: `(${spots.join(', ')})`, end, bare: false, alone: true, minus: false, power: false }
   }
+  const over = number && !number.cn ? /^\s*\/\s*(\d+)(?![\d/]|\.\d|\s*\/)/.exec(text.slice(end)) : null
+  if (number && over && /^\d+$/.test(number.value)) {
+    end += over[0].length
+    // 「3/2 x」「3/2 的平方」：分母到哪、平方管到哪，看不出来
+    if (/^\s*[a-zA-Z(]/.test(text.slice(end)) || powerAt(text, end)) return 'unsure'
+    return { tex: `${sign}${number.value}/${over[1]}`, end, bare: false, alone: /[负正]/.test(text.slice(at, first.at)), minus: sign === '-', power: false }
+  }
   if (sign === '+' && (!number || /^\s*[角边面棱方多]/.test(text.slice(end)))) return undefined
   // 系数和字母：「二 u」「负二倍的 u」「3x」
   const gap = number ? /^(\s*倍\s*的?)?\s*/.exec(text.slice(end))![0] : ''
@@ -191,7 +198,7 @@ const skipSpace = (text: string, at: number): number => at + /^\s*/.exec(text.sl
 
 /** 等号的一边，写成记号以后还是不是原来那个意思。先加减后乘除、平方跟在加号后面的，都听不准。 */
 function sure(terms: readonly Term[], ops: readonly Op[]): boolean {
-  if (ops.some(({ kind }) => kind === 'over') && ops.length > 1) return false
+  if (ops.some(({ kind }) => kind === 'over') && (ops.length > 1 || terms.some(({ tex }) => /\d\/\d/.test(tex)))) return false
   const adds = ops.findIndex(({ kind }) => kind === 'add')
   if (adds >= 0 && ops.slice(adds).some(({ kind }) => kind === 'times')) return false
   // 「二分之一乘 x 的平方」：前面都是数，平方只能是 x 的

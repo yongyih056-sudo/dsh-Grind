@@ -240,6 +240,9 @@ body[data-ds-dark-theme] .dt2-heap { filter: brightness(0.9); } .dt2-heap { posi
 .dt2-cq-result li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 14px 18px; border-radius: 18px; background: var(--dt2-raised); box-shadow: var(--dt2-lift-1); }
 .dt2-cq-result li > svg { margin-top: 2px; color: var(--dt2-coral); }
 .dt2-cq-result li[data-right="true"] > svg { color: var(--dt2-green); }
+/* 对的一块绿、选错的一行红，前面各有两三个字；题目也是粗的，只加粗分不出来 */
+.dt2-cq-answer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 10px; margin-top: 6px; padding: 5px 12px; border-radius: 10px; overflow-wrap: anywhere; } .dt2-cq-answer > small { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dt2-cq-answer[data-mark="right"] { margin-bottom: 8px; background: var(--dt2-green-tint); color: var(--dt2-green-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dt2-green) 45%, transparent); } .dt2-cq-answer[data-mark="wrong"] { background: var(--dt2-coral-tint); color: var(--dt2-coral-ink); }
 .dt2-cq-result li .dt2-btn-link { margin-top: 6px; margin-right: 14px; }
 .dt2-often { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--dt2-coral-tint); line-height: 1.6; font-size: 14px; } .dt2-cq-result li .dt2-often .dt2-btn-link { margin: 0; }
 .dt2-place { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 3px 10px; border: 0; border-radius: 99px; background: var(--dt2-amber-tint); color: var(--dt2-amber-ink); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.6; } .dt2-place > svg { flex: none; } .dt2-place > span { overflow: hidden; text-overflow: ellipsis; } .dt2-place > span, .dt2-place .dt2-rich-text { white-space: nowrap; }

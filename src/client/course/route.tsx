@@ -18,7 +18,7 @@ import { askPlan, confirmPlan, freshen, openLesson, pickStop, showList, showNote
 import { lengthText, useCourseText } from './text.js'
 import { Actions, Legend, Units } from './units.js'
 import { Ways } from './ways.js'
-import { Astray } from './question-card.js'
+import { Answers, Astray } from './question-card.js'
 import { AXES, wayName, waysCopy } from './ways-text.js'
 
 /** 答错的题收在一起，考前翻一遍正好。 */
@@ -35,7 +35,7 @@ function Missed({ lessons }: { readonly lessons: readonly LessonView[] }): React
         {missed.map(({ lesson, no, item, key }) => (
           <li key={key}>
             <p className="dt2-missed-q"><Line text={item.question} /></p>
-            <p><b><Line text={item.options[item.right ?? 0] ?? ''} /></b></p>
+            <Answers of={item} />
             <p className="dt2-muted"><Line text={item.why ?? ''} /></p>
             <Astray of={item} />
             <button type="button" className="dt2-btn-link" onClick={() => { void openLesson(lesson, 'quiz') }}>{copy.fromLesson(no)} · {lesson.title}</button>

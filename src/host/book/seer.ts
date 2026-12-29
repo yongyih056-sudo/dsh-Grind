@@ -1,5 +1,5 @@
 /**
- * 请模型看图认字：扫描的一页、手机拍的一张，发给学习者在 DSH 里选的模型，它照着抄出来。哪种电脑都一样。
+ * 请模型看图认字：扫描的一页、手机拍的一张，发给学习者选的模型（单独给 DSH-Grind 选过就用那个，没有就是 DSH 里的），它照着抄出来。哪种电脑都一样。
  *
  * - 走 DSH 自己的模型服务，用的是学习者自己的额度。所以要他点了头、知道一共几页，才会叫到这里（见 `scans.ts` 的 `start`）。
  * - 只要字，不要位置：位置由程序在图上量（`model/book/ink.ts`、`align.ts`）。
@@ -8,6 +8,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 
 import type { Reader, ReadTrouble, ReadWays } from '../../model/book/types.js'
+import { soon } from '../own-model.js'
 import type { Turn } from './png.js'
 
 export class ReadError extends Error { constructor(readonly code: ReadTrouble) { super(code) } }
@@ -21,7 +22,6 @@ export interface Seer {
 export const noSeer: Seer = { choices: async () => ({ others: [] }), read: async () => { throw new ReadError('cannot-see') } }
 
 const TIMEOUT_MS = 100_000
-const PATIENCE_MS = 4000
 /** 一页再密也用不了这么多。模型原地打转时，到这就停。 */
 const MOST_TOKENS = 12_000
 const MOST_LINES = 400
@@ -73,19 +73,17 @@ export function seenIn(reply: string): Seen {
   return { turn: turn === 90 || turn === 180 || turn === 270 ? turn : 0, lines }
 }
 
-const soon = <T>(work: Promise<T>, instead: T): Promise<T> => Promise.race([work.catch(() => instead), new Promise<T>((resolve) => { setTimeout(() => resolve(instead), PATIENCE_MS).unref() })])
-
-export function hostSeer(ctx: Context): Seer {
+export function hostSeer(ctx: Context, own: () => { readonly provider: string; readonly model: string } | null = () => null): Seer {
   const service = <T>(name: string): T | undefined => (ctx.get as (name: string) => unknown).call(ctx, name) as T | undefined
   /** 没写明看不看得了图的，让学习者自己试；要另外推荐的，得写明了能看。 */
   const sees = (info: Info | undefined, unknown = false): boolean => info?.inputModalities?.includes('image') ?? unknown
 
-  const once = async (by: Reader, image: Record<string, unknown>, asked: string, signal: AbortSignal): Promise<Seen> => {
+  const once = async (by: Reader, image: Record<string, unknown>, asked: string, signal: AbortSignal, think: boolean): Promise<Seen> => {
     const llm = service<Llm>('llm')
     if (!llm) throw new ReadError('no-key')
     const call = await llm.prepareCall({ provider: by.provider, model: by.model }, signal, (controls, model) => {
-      // 照着抄不用多想，想得最少的那一档又快又省
-      const least = model.reasoning?.efforts?.[0]?.id
+      // 照着抄不用多想，想得最少的那一档又快又省。有的服务不许关掉思考，`think` 就跳过「不思考」那一档
+      const least = model.reasoning?.efforts?.find(({ id }) => !think || id !== 'off')?.id
       return { ...controls, maxTokens: Math.min(MOST_TOKENS, model.defaultMaxTokens ?? MOST_TOKENS), ...(least === undefined ? {} : { reasoningEffort: least }) }
     })
     let [reply, tokens] = ['', 0]
@@ -100,7 +98,7 @@ export function hostSeer(ctx: Context): Seer {
 
   return {
     choices: async () => {
-      const [llm, now] = [service<Llm>('llm'), service<Defaults>('agentDefaultModel')?.currentSelection()]
+      const [llm, now] = [service<Llm>('llm'), own() ?? service<Defaults>('agentDefaultModel')?.currentSelection()]
       if (!llm) return { others: [] }
       const info = now && await soon<Info | undefined>(llm.resolveModelInfo(now.provider, now.model), undefined)
       const chosen = now && { provider: now.provider, model: now.model, name: info?.name ?? now.model, sees: sees(info, true) }
@@ -113,8 +111,9 @@ export function hostSeer(ctx: Context): Seer {
     read: async (by, png, { no, of, name }, signal) => {
       const image = (await service<Attachments>('attachments')?.saveImages([{ data: png, mediaType: 'image/png', name: `page-${no}.png` }]).catch(() => undefined))?.[0]
       if (!image) throw new ReadError('cannot-see')
+      let refused = false
       for (let turn = 0; ; turn += 1) {
-        try { return await once(by, image, `Page ${no} of ${of} of ${JSON.stringify(name)}.`, AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])) } catch (error) {
+        try { return await once(by, image, `Page ${no} of ${of} of ${JSON.stringify(name)}.`, AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]), refused) } catch (error) {
           if (error instanceof ReadError) throw error
           const { code, providerRetryAfterMs = 0 } = error as Failure
           // 模型不肯抄这一页，换几遍也一样，当它没有字，后面的接着认
@@ -122,6 +121,7 @@ export function hostSeer(ctx: Context): Seer {
           const trouble = troubleOf(code)
           const wait = AGAIN_MS[turn]
           if (signal.aborted || wait === undefined || (trouble !== 'busy' && trouble !== 'failed')) throw new ReadError(trouble)
+          refused ||= trouble === 'failed'
           await new Promise((resolve) => { setTimeout(resolve, Math.min(20_000, Math.max(wait, providerRetryAfterMs))) })
           if (signal.aborted) throw new ReadError('failed')
         }

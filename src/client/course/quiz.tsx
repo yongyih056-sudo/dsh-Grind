@@ -10,7 +10,7 @@ import { TutorFace } from '../ui/tutor.js'
 import { LikeThis } from './from-exam.js'
 import { Often } from './often.js'
 import { Waiting } from './parts.js'
-import { Astray, QuestionCard } from './question-card.js'
+import { Answers, Astray, QuestionCard } from './question-card.js'
 import { answerQuiz, askAbout, askInChat, openLesson, quizSource, requestQuiz, showRoute, showTab, useCourse } from './state.js'
 import { useCourseText } from './text.js'
 import { Line, Words } from '../ui/words.js'
@@ -76,8 +76,7 @@ function Result({ view, lesson, quiz, onChat }: { readonly view: CourseView; rea
               <Icon name={right ? 'check' : item.chosen === null ? 'quiz' : 'close'} size={18} />
               <div>
                 <p className="dt2-missed-q"><Words text={item.question} /></p>
-                {!right && <p className="dt2-muted">{item.chosen === null || item.chosen === undefined ? copy.unsure : <s><Line text={item.options[item.chosen] ?? ''} /></s>}</p>}
-                <p><b><Line text={item.options[item.right ?? 0] ?? ''} /></b></p>
+                <Answers of={item} />
                 <p className="dt2-muted"><Line text={item.why ?? ''} /></p>
                 <Astray of={item} />
                 <LikeThis like={item.like} exam={view.course.exam} />

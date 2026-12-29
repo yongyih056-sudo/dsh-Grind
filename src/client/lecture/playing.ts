@@ -61,8 +61,10 @@ export type PlayerLine = Sentence & { readonly comparingMark?: boolean }
 export function beatLines(beat: Beat, guess: Guess | undefined, verdict: PlayerHooks['verdict']): PlayerLine[] {
   const response = guess ? verdict?.(beat.step.do as GuessAction, guess) ?? '' : ''
   const comparison = linesOf(response).map(line => ({ ...line, comparingMark: beat.step.do?.type === 'physics' }))
-  return [...comparison, ...linesOf(beat.step.say)]
+  return [...comparison, ...linesOf(beat.step.say, saidIn(beat))]
 }
+/** 这一段导师说的话。同一句先备着和真的念，要给一样的，不然会当成两句。 */
+export const saidIn = ({ segment }: Beat): string => segment.steps.map(({ say }) => say).join('\n')
 
 /** 被插话打断时停在哪。 */
 export interface Breakpoint {

@@ -37,7 +37,7 @@ function Piece({ item, cut, at, book, player, wide }: { readonly item: CutItem; 
     <div className="dt2-wb-page-view" style={{ width: wide, height: high }}>
       <div className="dt2-wb-page-paper" data-book={book} data-no={cut.page} data-piece={at} style={{ width: paper.w, height: paper.h, transform: `translate(${(-left).toFixed(1)}px, ${(-top).toFixed(1)}px)` }}>
         {sheet ? <Face sheet={sheet} wide={paper.w} high={paper.h} cut /> : null}
-        <svg className="dt2-wb-marks" aria-hidden="true">{item.marks.map((mark, i) => <Mark key={mark.beat} mark={mark} boxes={boxes[i] ?? []} player={player} />)}</svg>
+        <svg className="dt2-wb-marks" aria-hidden="true">{item.marks.map((mark, i) => <Mark key={mark.beat} mark={mark} boxes={boxes[i] ?? []} player={player} lit={i === item.marks.length - 1} />)}</svg>
       </div>
     </div>
   )

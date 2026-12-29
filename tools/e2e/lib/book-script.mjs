@@ -14,6 +14,7 @@ const part = (book, snippet) => ({
     { say: '书上还有一句，说它最后停在哪。', do: { type: 'mark', target: 'sheet', snippet: '最后停在室温', style: 'circle' } },
     { say: '所以记住两件事。', do: { type: 'write', id: 'two', style: 'key', text: '- 差得越多，凉得越快\n- 最后停在**室温**' } },
     { say: '书上这张图，画的就是我们刚才那条线。', do: { type: 'mark', target: 'sheet', snippet: '图 2-1 一杯咖啡的温度', style: 'underline' } },
+    { say: '左边这一段最陡，凉得最快。', do: { type: 'mark', target: 'sheet', snippet: '最陡的一段', style: 'highlight', note: '凉得最快', area: { x: 22, y: 33, w: 14, h: 13 } } },
   ],
 })
 const answer = (seq) => ({ kind: 'answer', title: '因为差得多，热就跑得快', steps: [

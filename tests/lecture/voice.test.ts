@@ -29,6 +29,13 @@ describe('系统语音', () => {
     expect(await used('system:Lili')).toBe('Lili')
     expect(await used('system:Samantha')).toBe('月（高音质）')
   })
+  it('多音字换好了再念；接着读时从原来那个字开始；英文课不动', async () => {
+    const spoken = install([local, { ...local, name: 'Samantha', lang: 'en-US' }])
+    const say = async (locale: 'zh' | 'en', text: string, from = 0): Promise<string> => { (await chosenVoice(locale, '', () => {}))!.speak(text, { ...log().options, from }); return spoken.at(-1)!.text }
+    expect(await say('zh', '它是奇函数，再看第 2 行。')).toBe('它是基函数，再看第 2 杭。')
+    expect(await say('zh', '它是奇函数，再看第 2 行。', 6)).toBe('再看第 2 杭。')
+    expect(await say('en', 'The word 奇函数 means odd function.')).toBe('The word 奇函数 means odd function.')
+  })
   it('列表晚一点才加载出来，也等得到', async () => {
     vi.useFakeTimers()
     const voices: (typeof local)[] = []

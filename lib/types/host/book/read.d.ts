@@ -1,4 +1,4 @@
-import { Worker } from 'node:worker_threads';
+import type { ChildProcess } from 'node:child_process';
 import type { Mark } from '../../model/book/outline.js';
 import type { BookPage } from '../../model/book/types.js';
 export type Input = string | Uint8Array;
@@ -41,12 +41,12 @@ export type Progress = {
 };
 /** Windows 路径也要以 / 结尾。 */
 export declare function folderFor(url: URL, windows?: boolean): string;
-/** 小文件写盘时就加载 pdf.js，写完并查重后才给线程文件路径。不跨文件复用线程。 */
+/** 小文件写盘时就加载 pdf.js，写完并查重后才把文件路径给它。不跨文件复用进程。 */
 export declare function warmReader(): {
     read: typeof readPdf;
     discard: () => void;
 };
-export declare function readPdf(source: Input, reader?: URL, cmaps?: URL, sheets?: readonly number[], warm?: Worker): Promise<ReadReply>;
+export declare function readPdf(source: Input, reader?: URL, cmaps?: URL, sheets?: readonly number[], warm?: ChildProcess): Promise<ReadReply>;
 export declare const readSheets: (file: string, pages: readonly number[]) => Promise<ReadReply>;
 export declare const drawPdf: (source: Input, pages: readonly number[], long: number, reader?: URL, cmaps?: URL) => Promise<Drawn | undefined>;
 //# sourceMappingURL=read.d.ts.map

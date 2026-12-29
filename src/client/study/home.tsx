@@ -13,6 +13,7 @@ import { BOARD_STYLES } from '../lecture/styles.js'
 import { STYLES } from '../styles.js'
 import { useLocale } from '../text.js'
 import { Cover } from '../ui/cover.js'
+import { Backdrop } from '../ui/glass.js'
 import { Icon } from '../ui/icons.js'
 import { About } from './about.js'
 import { RecallTeaser } from './recall.js'
@@ -76,7 +77,7 @@ function Composer({ first, over }: { readonly first: boolean; readonly over: boo
         )}
         <div className="dt2-composer-ask">
           <textarea className="dt2-composer-text" name="topic" rows={1} aria-label={copy.topic} value={draft.topic} placeholder={papers === 'none' ? copy.topicPlaceholders[draft.kind] : exams ? paper.exam.topic : articles ? paper.article.topic : paper.topic} maxLength={300} disabled={starting} onChange={(event) => editDraft({ topic: event.target.value.replace(/\n/g, ' ') })} onKeyDown={onKeyDown} />
-          <button type="submit" className={ready ? 'dt2-btn dt2-btn-accent dt2-composer-go' : 'dt2-btn dt2-composer-go'} data-dt2-action="start-topic" disabled={starting || !ready} title={papers === 'wait' ? paper.wait : papers === 'scan' ? paper.scan.first : papers === 'pick' ? paper.pick : missing ? (papers === 'none' ? paper.article.first : paper.article.which) : undefined}>{starting ? copy.starting : papers === 'wait' ? paper.wait : copy.start}</button>
+          <button type="submit" className={ready ? 'dt2-btn dt2-btn-accent dt2-composer-go' : 'dt2-btn dt2-composer-go'} data-dt2-action="start-topic" disabled={starting || !ready} title={papers === 'folder' ? paper.folderFirst : papers === 'wait' ? paper.wait : papers === 'scan' ? paper.scan.first : papers === 'pick' ? paper.pick : missing ? (papers === 'none' ? paper.article.first : paper.article.which) : undefined}>{starting ? copy.starting : papers === 'wait' ? paper.wait : copy.start}</button>
         </div>
         <PaperPicker want={missing && papers !== 'wait'} topic={draft.topic} />
         <fieldset className="dt2-kinds" aria-label={copy.switchLabel} disabled={starting}>
@@ -90,7 +91,7 @@ function Composer({ first, over }: { readonly first: boolean; readonly over: boo
         </fieldset>
         {over && <DropHere />}
       </form>
-      {startError !== null && <p className="dt2-error" role="alert">{startError === 'no-workspace' ? copy.noWorkspace : copy.startFailed}</p>}
+      {startError !== null && <p className="dt2-error" role="alert">{startError === 'no-workspace' ? copy.noWorkspace : startError === 'model-gone' ? copy.model.startGone : copy.startFailed}</p>}
       {first && papers === 'none' && copy.ideas[draft.kind].length > 0 && (
         <div className="dt2-ideas" role="group" aria-label={copy.ideasLabel}>
           <p className="dt2-ideas-h">{copy.ideasLabel}</p>
@@ -153,7 +154,7 @@ export function Home({ openable = () => true }: { readonly openable?: (sessionId
   }, [planning])
   return (
     <div ref={root} className="dt2-home" data-dt2-root="home" {...catches}>
-      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
+      <Backdrop /><Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
       <div className="dt2-home-body" data-first={known.length === 0}>
         <About />
         <Today />

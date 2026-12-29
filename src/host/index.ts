@@ -27,6 +27,7 @@ import { COURSE_DOMAIN, openCourseStore } from './course/store.js'
 import { registerStudyHttp } from './http-study.js'
 import { API_PREFIX, registerHttp, type WebServerLike } from './http.js'
 import { Desk } from './lecture/desk.js'
+import { AskEfforts } from './lecture/effort.js'
 import { registerLectureHttp, registerSoundHttp } from './lecture/mount.js'
 import { forgetBackup, MoveIn } from './move-in.js'
 import { Pictures } from './lecture/pictures.js'
@@ -35,6 +36,7 @@ import { mountSignal as mountLectureSignal } from './lecture/signal.js'
 import { DOMAIN_NAME as LECTURE_DOMAIN, openLectureStore, type LectureStore } from './lecture/store.js'
 import { createRegistry as createLectureRegistry } from './lecture/tools.js'
 import { openRecall, RECALL_DOMAIN, type Recall } from './recall.js'
+import { OwnModels } from './own-model.js'
 import { openRoom } from './room.js'
 import { DTUTOR_DOMAIN_NAME, openDtutorStore, type DtutorStore } from './store.js'
 import { ASK_INSTEAD, openStudy, STUDY_DOMAIN_NAME, type Study } from './study.js'
@@ -56,9 +58,7 @@ export async function apply(ctx: Context): Promise<void> {
   const tools = ctx.get('tools')
   const facility = ctx.get('storageDomain')
   if (!tools || !facility) {
-    ctx.logger.error(
-      `[diagnostic-tutor] missing required service(s):${tools ? '' : ' tools'}${facility ? '' : ' storageDomain'}`,
-    )
+    ctx.logger.error(`[diagnostic-tutor] missing required service(s):${tools ? '' : ' tools'}${facility ? '' : ' storageDomain'}`)
     return
   }
 
@@ -74,7 +74,7 @@ export async function apply(ctx: Context): Promise<void> {
     }
   }
   const running = (sessionId: string): boolean => isTutorRunning(ctx, sessionId)
-  const pictures = await new Pictures().open()
+  const [pictures, models] = await Promise.all([new Pictures().open(), new OwnModels(ctx).open()])
 
   const store = await open<DtutorStore>(DTUTOR_DOMAIN_NAME, 'Plugin loaded inert.', () => openDtutorStore(facility))
   if (!store) return
@@ -92,18 +92,18 @@ export async function apply(ctx: Context): Promise<void> {
   const teaching = (sessionId: string): boolean => study.active(sessionId) === 'teach'
   const coursing = (sessionId: string): boolean => study.active(sessionId) === 'course'
   const desk = new Desk()
+  const efforts: AskEfforts | undefined = lecture && await new AskEfforts(ctx, lecture, models, (id) => side?.store.view(id)?.course.open).load()
   const side: CourseSide | undefined = course && {
-    store: course, lectures: lecture, running, active: coursing, shelf: bookSide(ctx, course),
-    wake: (sessionId, text, waits) => study.during(sessionId, 'course', () => wakeLecturer(ctx, sessionId, text, { midTurn: coursing(sessionId), waits, desk })),
+    store: course, lectures: lecture, running, active: coursing, shelf: bookSide(ctx, course, undefined, () => models.own),
+    wake: (sessionId, text, waits) => study.during(sessionId, 'course', () => wakeLecturer(ctx, sessionId, text, { midTurn: coursing(sessionId), waits, desk, efforts })),
     onAnswer: (count) => activity?.add('answers', count), settled: (...at) => recall?.settled(...at) ?? false,
   }
-
   ctx.effect(() => watchTurns(ctx, study, desk))
   const moving = new MoveIn(ctx, study, running)
   moving.start()
   withService(ctx, 'webServer', (target, value) => {
     const server = value as WebServerLike
-    target.effect(() => registerStudyHttp(server, study, recall, (workspaceId) => openRoom(ctx, workspaceId), () => moving.settled(), hostUpdates(ctx), (message) => ctx.logger.warn(message)))
+    target.effect(() => registerStudyHttp(server, study, recall, async (workspaceId) => openRoom(ctx, workspaceId, await models.forCourse()), () => moving.settled(), hostUpdates(ctx), models, (message) => ctx.logger.warn(message)))
     target.effect(() => registerSoundHttp(ctx, server))
     target.effect(() => registerHttp(server, {
       store,
@@ -114,7 +114,7 @@ export async function apply(ctx: Context): Promise<void> {
         return sessionId ? study.during(sessionId, 'review', go) : go()
       },
     }))
-    if (lecture) target.effect(() => registerLectureHttp(ctx, server, { store: lecture, pictures, running, study, desk, course: side, onStudied: (what) => activity?.add(what) }))
+    if (lecture) target.effect(() => registerLectureHttp(ctx, server, { store: lecture, pictures, running, study, desk, efforts, course: side, onStudied: (what) => activity?.add(what) }))
     if (side) target.effect(() => registerCourseHttp(ctx, server, side))
     ctx.logger.debug(`[diagnostic-tutor] HTTP API mounted at ${API_PREFIX}`)
   })
@@ -134,7 +134,7 @@ export async function apply(ctx: Context): Promise<void> {
   ctx.effect(() => attachAnswerCapture(ctx, store, reviewing))
 
   const registry = createTutorRegistry(ctx, store, reviewing)
-  if (lecture) ctx.effect(() => tools.include(createLectureRegistry(ctx, lecture, (id) => teaching(id) || coursing(id), side && courseRoute(side), pictures)))
+  if (lecture) ctx.effect(() => tools.include(createLectureRegistry(ctx, lecture, (id) => teaching(id) || coursing(id), side && courseRoute(side), pictures, efforts)))
   if (side) ctx.effect(() => tools.include(courseTools(ctx, side)))
   ctx.effect(() => {
     const disposeRegistry = tools.include(registry)

@@ -27,7 +27,7 @@ export function CircleCaption({ pen }: { readonly pen: PenState }): ReactNode {
   return <>{pen.quoted ? copy.quoteGot : copy.circleGot} <span className="dt2-wb-caught" data-dt2-wb-caught=""><Line text={pen.words} /></span></>
 }
 
-export function CirclePanel({ pen, busy, onAsk, onCancel }: { readonly pen: PenState; readonly busy: boolean; readonly onAsk: (text: string) => Promise<void>; readonly onCancel: () => void }): ReactNode {
+export function CirclePanel({ pen, busy, onAsk, onCancel, children }: { readonly pen: PenState; readonly busy: boolean; readonly onAsk: (text: string) => Promise<void>; readonly onCancel: () => void; readonly children?: ReactNode }): ReactNode {
   const copy = useText()
   const cancel = <button type="button" className="dt2-btn dt2-btn-quiet" onClick={onCancel}>{copy.cancel}</button>
   if (pen.words === undefined) {
@@ -45,6 +45,7 @@ export function CirclePanel({ pen, busy, onAsk, onCancel }: { readonly pen: PenS
         <button type="button" className="dt2-chip dt2-wb-doubt" title={copy.circleDoubt[1]} disabled={busy} data-dt2-wb-way="doubt" onClick={() => { void onAsk(copy.circleDoubt[1]) }}><Icon name="alert" size={15} />{copy.circleDoubt[0]}</button>
       </div>
       <AnswerRow autoFocus={pen.quoted === true} placeholder={copy.circlePlaceholder} send={copy.send} disabled={busy} onSend={onAsk}>{cancel}</AnswerRow>
+      {children}
       <small className="dt2-wb-again">{pen.missed ? copy.circleMissed : pen.quoted ? copy.quoteAgain : copy.circleAgain}</small>
     </div>
   )

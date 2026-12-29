@@ -43,7 +43,7 @@ export class Paged {
     try { return JSON.parse(await readFile(this.path(id, no), 'utf8')) as BookPage } catch { return undefined }
   }
 
-  /** 一次开一个读字线程。当前这一批结束后，点名要的页先于下一批。 */
+  /** 一次开一个读字的进程。当前这一批结束后，点名要的页先于下一批。 */
   #one<T>(fn: () => Promise<T>): Promise<T> {
     const turn = this.#queue.then(fn)
     this.#queue = turn.then(() => {}, () => {})

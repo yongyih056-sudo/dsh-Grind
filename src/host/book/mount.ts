@@ -15,6 +15,7 @@ import type { BookPage, CourseBook, Span } from '../../model/book/types.js'
 import type { CourseStore } from '../course/store.js'
 import { linesOn } from './exam.js'
 import { macEyes } from './eyes.js'
+import { hasLooked } from './looked.js'
 import { hostOffice } from './office.js'
 import { Scans } from './scans.js'
 import { hostSeer } from './seer.js'
@@ -32,7 +33,7 @@ export interface BookSide {
   /** 有没有哪门课还带着这一份。 */
   readonly used: (id: string) => boolean
 }
-export const bookSide = (ctx: Context, courses: CourseStore, office = hostOffice(ctx), eyes = macEyes(), books = new Books(office, undefined, undefined, eyes)): BookSide => ({
+export const bookSide = (ctx: Context, courses: CourseStore, office = hostOffice(ctx), own?: Parameters<typeof hostSeer>[1], eyes = macEyes(), books = new Books(office, undefined, undefined, eyes)): BookSide => ({
   books,
   uploadBytes: () => hostUploadBytes(ctx as unknown as { get(name: string): unknown }),
   importRoots: () => {
@@ -49,7 +50,7 @@ export const bookSide = (ctx: Context, courses: CourseStore, office = hostOffice
     }
     return [...roots]
   },
-  scans: new Scans(books, hostSeer(ctx), eyes, office.draws),
+  scans: new Scans(books, hostSeer(ctx, own), eyes, office.draws),
   onTable: (sessionId) => { const course = courses.view(sessionId)?.course; return [...(course?.books ?? []), ...(course?.exam?.files ?? []).map((file): CourseBook => ({ ...file, chapters: [], picks: [[1, file.pages]] }))] },
   examOf: (sessionId) => courses.view(sessionId)?.course.exam,
   used: (id) => courses.sessionIds().some((sessionId) => { const course = courses.view(sessionId)?.course; return [...(course?.books ?? []), ...(course?.exam?.files ?? []), ...(course?.textbooks?.draft ?? [])].some((one) => one.id === id) }),
@@ -84,11 +85,12 @@ export async function pagesFor({ books, onTable }: BookSide, sessionId: string, 
   })
   const ready = new Map<string, BookPage | undefined>()
   await Promise.all(shown.map(async ({ book, page }) => { ready.set(`${book}:${page}`, await books.page(book, page)) }))
-  return (id, no) => {
+  return (id, no, area) => {
     const book = own.find((one) => one.id === id)
     if (!book) return `no material "${id}"; available: ${own.map((one) => one.id).join(', ')}`
     if (book.kind === 'web') return `"${id}" is a website and has no page to show; write or draw what you need instead`
     if (!within(book.picks, no)) return `sheet ${no} of "${id}" is not among the pages the learner chose`
+    if (area && !hasLooked(sessionId, id, no)) return `"area" only works on a sheet whose picture you have seen. Call book_read with "look": true for sheet ${no} first; if you cannot see pictures, leave "area" out and copy words from the sheet instead`
     return ready.get(`${id}:${no}`) ?? `sheet ${no} of "${id}" cannot be opened any more; draw instead`
   }
 }

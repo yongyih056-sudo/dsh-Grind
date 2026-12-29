@@ -19,8 +19,8 @@ import { useSheet } from './sheets.js'
 import { useBookText } from './text.js'
 import { WebPut, WebRetry } from './web.js'
 import { useWebText } from './web-text.js'
-import { addFiles, addFolder, articlesIn, bookProgress, chooseByPage, dropPaper, examsIn, forget, loadKept, morePhotos, MUCH, nameOfPaper, needsScan, pagesIn, readAs, setRange, spansOf, takeKept, tick, tickAll, useTray } from './tray.js'
-import type { Paper } from './tray.js'
+import { addFiles, addFolder, articlesIn, bookProgress, chooseByPage, confirmFolder, dismissFolder, dropPaper, examsIn, forget, loadKept, morePhotos, MUCH, nameOfPaper, needsScan, pagesIn, readAs, setRange, slotsLeft, spansOf, takeKept, tick, tickAll, useTray } from './tray.js'
+import type { Paper, PendingFolder } from './tray.js'
 
 const PHOTOS = '.jpg,.jpeg,.png,.heic,.heif,.webp'
 const ACCEPT = `.pdf,.doc,.docx,.ppt,.pptx,${PHOTOS}`
@@ -173,12 +173,68 @@ function PaperCard({ paper, lax, last, lead, textbook }: { readonly textbook: bo
   )
 }
 
+function FolderPick({ folder, left }: { readonly folder: PendingFolder; readonly left: number }): ReactNode {
+  const copy = useBookText()
+  const box = useRef<HTMLDivElement | null>(null)
+  const [picked, setPicked] = useState<readonly string[]>(() => folder.items.slice(0, left).map(({ id }) => id))
+  useEffect(() => { box.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [])
+  const known = new Set(folder.items.map(({ id }) => id))
+  const effective = picked.filter((id) => known.has(id)).slice(0, left)
+  const chosen = new Set(effective)
+  const firstCount = Math.min(left, folder.items.length)
+  const title = folder.roots.length > 0 ? folder.roots.join(copy.folderPick.separator) : copy.folderPick.title
+  const toggle = (id: string): void => {
+    setPicked(() => {
+      if (chosen.has(id)) return effective.filter((one) => one !== id)
+      return effective.length < left ? [...effective, id] : effective
+    })
+  }
+  const skippedNote = folder.skipped > 0 ? ` ${copy.folderPick.skipped(folder.skipped)}` : ''
+  return (
+    <div ref={box} className="dt2-paper dt2-folder-pick" data-dt2-folder-pick={folder.items.length}>
+      <span className="dt2-paper-front dt2-folder-front" aria-hidden="true"><Icon name="folder" size={26} /></span>
+      <div className="dt2-paper-head">
+        <b title={title}>{title}</b>
+        <p role="status">{left === 0 ? copy.folderPick.full : copy.folderPick.found(folder.items.length, left)}{skippedNote}</p>
+      </div>
+      <div className="dt2-toc">
+        {left > 0 && (
+          <p className="dt2-toc-ask">
+            <span>{copy.folderPick.pick(effective.length, left)}</span>
+            <button type="button" className="dt2-btn-link" data-dt2-action="folder-toggle" onClick={() => setPicked(effective.length > 0 ? [] : folder.items.slice(0, firstCount).map(({ id }) => id))}>{effective.length > 0 ? copy.none : copy.folderPick.first(firstCount)}</button>
+          </p>
+        )}
+        <ul>
+          {folder.items.map((item) => {
+            const label = item.kind === 'photos' ? (item.name ? `${item.name} · ${copy.photos(item.files.length)}` : copy.photos(item.files.length)) : item.name
+            const checked = chosen.has(item.id)
+            const disabled = !checked && effective.length >= left
+            return (
+              <li key={item.id}>
+                <label className="dt2-toc-row" data-ticked={checked ? 'all' : 'none'} data-disabled={disabled ? '' : undefined}>
+                  <input type="checkbox" checked={checked} disabled={disabled} aria-label={label} onChange={() => toggle(item.id)} />
+                  <i className="dt2-toc-box" aria-hidden="true">{checked && <Icon name="check" size={13} />}</i>
+                  <span className="dt2-toc-name"><span><b>{label}</b></span></span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="dt2-folder-actions">
+          <button type="button" className="dt2-btn dt2-btn-accent" data-dt2-action="confirm-folder" disabled={effective.length === 0} onClick={() => confirmFolder(effective)}>{copy.folderPick.add(effective.length)}</button>
+          <button type="button" className="dt2-btn dt2-btn-quiet" data-dt2-action="cancel-folder" onClick={dismissFolder}>{copy.folderPick.cancel}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** 论文的文件名常常是一串数字，写它自己的名字才认得出来。 */
 const keptName = ({ name, article }: Book): string => (article?.likely ? article.title : undefined) ?? name
 /** `want`：选了读论文，可是还没有论文，放进来是眼前最该做的事。 */
 export function PaperPicker({ want = false, textbook = false, topic = '', web = false }: { readonly textbook?: boolean; readonly want?: boolean; /** 他写了想学什么。 */ readonly topic?: string; /** 说了要照网上的课学，一上来就摊开。 */ readonly web?: boolean }): ReactNode {
   const copy = useBookText()
-  const { papers, kept, folder } = useTray()
+  const { papers, kept, folder, pending } = useTray()
   const file = useRef<HTMLInputElement | null>(null)
   const whole = useRef<HTMLInputElement | null>(null)
   const list = useRef<HTMLUListElement | null>(null)
@@ -191,9 +247,11 @@ export function PaperPicker({ want = false, textbook = false, topic = '', web = 
   const lax: Lax = exams.length > 0 ? 'exam' : articles.length > 0 ? 'article' : undefined
   const waiting = papers.find((paper) => needsScan(paper) && (!paper.now || paper.now.trouble !== undefined))?.key
   const total = papers.reduce((sum, paper) => sum + pagesIn(paper), 0)
+  const left = slotsLeft({ papers })
   return (
     <div className="dt2-papers">
       {papers.length > 0 && <ul ref={list}>{papers.map((paper) => <PaperCard textbook={textbook} key={paper.key} paper={paper} lax={lax} last={paper.key === exams.at(-1)?.key || paper.key === articles.at(-1)?.key} lead={paper.key === waiting} />)}</ul>}
+      {pending && <FolderPick key={pending.key} folder={pending} left={left} />}
       {total > MUCH && <p className="dt2-papers-note" role="status">{copy.much(total)}</p>}
       {web && <WebPut topic={topic} start />}
       <div className="dt2-papers-put">

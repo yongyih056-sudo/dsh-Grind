@@ -4,6 +4,8 @@
  * 宿主端用它检查「要圈的字在不在这块板书里」，界面用它逐字显示和定位，两边用同一份规则，
  * 所以检查通过的圈，界面一定找得到。不依赖 zod、React 和宿主。
  */
+import { struck } from '../text.js'
+
 export interface CharUnit { readonly kind: 'char'; readonly ch: string; readonly bold: boolean; readonly code: boolean }
 export interface MathUnit { readonly kind: 'math'; readonly tex: string; readonly display: boolean }
 /** 公式整个算一个单位：一起出现，也只能整个圈住。 */
@@ -35,7 +37,7 @@ function inline(text: string, bold = false): Unit[] {
 
 /** 模型有时把换行多转义一次。只有整段没有真换行时才还原，避免改坏代码和公式（`\nabla`、`\neq`）。 */
 export function normalizeInk(text: string): string {
-  const unix = text.replace(/\r\n?/g, '\n')
+  const unix = struck(text).replace(/\r\n?/g, '\n')
   return unix.includes('\n') ? unix : unix.replace(/\\n(?![a-zA-Z])/g, '\n')
 }
 
@@ -74,7 +76,7 @@ export function unitsOf(blocks: readonly Block[]): Unit[] {
 }
 
 /** 比较时忽略空白、大小写和 Markdown 记号，模型照抄板书时常在这些地方有出入。 */
-const plain = (text: string): string => text.replace(/\*\*|[`$\s]/g, '').toLowerCase()
+const plain = (text: string): string => struck(text).replace(/\*\*|[`$\s]/g, '').toLowerCase()
 
 /** 找到一段原文对应的单位范围（两端都包含）。找不到返回 null。 */
 export function findSnippet(units: readonly Unit[], snippet: string): { from: number; to: number } | null {
@@ -102,7 +104,7 @@ export const bareTex = (tex: string): string => tex.trim().replace(/^\$+|\$+$/g,
 
 const SIGNS: Readonly<Record<string, string>> = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', varepsilon: 'ε', theta: 'θ', lambda: 'λ', Lambda: 'Λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', Sigma: 'Σ', tau: 'τ', phi: 'φ', varphi: 'φ', omega: 'ω', Omega: 'Ω',
-  times: '×', cdot: '·', div: '÷', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', infty: '∞', to: '→', rightarrow: '→', Rightarrow: '⇒', sum: 'Σ', int: '∫', partial: '∂', nabla: '∇', in: '∈', sqrt: '√', ldots: '…', cdots: '…', circ: '∘', perp: '⊥', angle: '∠',
+  times: '×', cdot: '·', div: '÷', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', infty: '∞', to: '→', rightarrow: '→', Rightarrow: '⇒', sum: 'Σ', int: '∫', partial: '∂', nabla: '∇', in: '∈', notin: '∉', sqrt: '√', ldots: '…', cdots: '…', circ: '∘', perp: '⊥', angle: '∠',
 }
 const UP: Readonly<Record<string, string>> = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '+': '⁺', n: 'ⁿ', T: 'ᵀ' }
 const DOWN: Readonly<Record<string, string>> = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', n: 'ₙ', i: 'ᵢ', k: 'ₖ' }
@@ -117,6 +119,7 @@ export function plainMath(text: string): string {
     .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
     .replace(/\^\{([^{}]*)\}|\^(.)/g, (_, many: string | undefined, one: string | undefined) => shifted(many ?? one ?? '', UP, '^'))
     .replace(/_\{([^{}]*)\}|_(.)/g, (_, many: string | undefined, one: string | undefined) => shifted(many ?? one ?? '', DOWN, '_'))
+    .replace(/\\not\s*(=|\\in(?![a-zA-Z]))/g, (_, sign: string) => (sign === '=' ? '≠' : '∉'))
     .replace(/\\([a-zA-Z]+)/g, (_, name: string) => SIGNS[name] ?? name)
     .replace(/\\[,;! ]/g, ' ').replace(/[{}\\]/g, '').replace(/ {2,}/g, ' ').trim()
 }

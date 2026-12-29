@@ -38,7 +38,7 @@ export interface CheckInput {
   /** 这张图拿到了没有，返回原因，拿到了返回 null。不给就不查。 */
   readonly checkPick?: ((pick: string) => string | null) | undefined
   /** 这份资料的这一页上有哪些字；翻不到就返回原因。不给就是这节课没有带资料。 */
-  readonly pageOf?: ((book: string, page: number) => BookPage | string) | undefined
+  readonly pageOf?: ((book: string, page: number, /** 要按位置标，得先看过那一页的图。 */ area?: boolean) => BookPage | string) | undefined
   /** 往年卷子上的这一题印着哪些字，一块一块的；没有这一题就返回原因。 */
   readonly questionOf?: ((q: string) => readonly Pick<BookPage, 'lines'>[] | string) | undefined
   /** 论文上要剪的这一块印着哪些字，一块一块的；剪不出来就返回原因。 */
@@ -70,8 +70,8 @@ function checkAction(action: Action, known: ReadonlyMap<string, Element>, { chec
     return undefined
   }
   /** 要圈的字在不在这一页上。 */
-  const onPage = (book: string, no: number, snippet: string | undefined): void => {
-    const page = pageOf?.(book, no) ?? 'there is no material in this course; draw instead'
+  const onPage = (book: string, no: number, snippet: string | undefined, area = false): void => {
+    const page = pageOf?.(book, no, area) ?? 'there is no material in this course; draw instead'
     if (typeof page === 'string') issues.push(page)
     else if (snippet !== undefined && !findOnPage(page, snippet)) issues.push(`"${snippet}" is not on that page; copy a few words exactly from: ${JSON.stringify(pageText(page).slice(0, 900))}`)
   }
@@ -107,7 +107,7 @@ function checkAction(action: Action, known: ReadonlyMap<string, Element>, { chec
       break
     case 'mark': {
       const sheet = known.get(action.target)
-      if (sheet?.type === 'page') { onPage(sheet.book, sheet.page, action.snippet); break }
+      if (sheet?.type === 'page') { onPage(sheet.book, sheet.page, action.area ? undefined : action.snippet, action.area !== undefined); break }
       if (sheet?.type === 'exam') { onQuestion(sheet.q, action.snippet); break }
       if (sheet?.type === 'clip') { onClip(sheet, action.snippet); break }
       if (sheet && hasBits(sheet)) {

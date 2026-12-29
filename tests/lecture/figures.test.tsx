@@ -85,7 +85,7 @@ describe('算得对', () => {
 })
 
 describe('公式写成普通的字', () => {
-  it.each([['$\\vec{u} = 2u+v$', 'u = 2u+v'], ['$x^2$', 'x²'], ['$\\lambda_1$', 'λ₁'], ['$x^{10}+1$', 'x¹⁰+1'], ['$\\frac{1}{2}x$', '1/2x'], ['$A^{-1}$', 'A⁻¹'], ['没有公式', '没有公式'], ['速度 $2t$', '速度 2t']])('%s', (from, to) => { expect(plainMath(from)).toBe(to) })
+  it.each([['$\\vec{u} = 2u+v$', 'u = 2u+v'], ['$x^2$', 'x²'], ['$\\lambda_1$', 'λ₁'], ['$x^{10}+1$', 'x¹⁰+1'], ['$\\frac{1}{2}x$', '1/2x'], ['$A^{-1}$', 'A⁻¹'], ['$a \\not= b$', 'a ≠ b'], ['$x \\not\\in A$', 'x ∉ A'], ['$x \\notin A$', 'x ∉ A'], ['没有公式', '没有公式'], ['速度 $2t$', '速度 2t']])('%s', (from, to) => { expect(plainMath(from)).toBe(to) })
   it('长公式占的工夫比一个字多', () => {
     const [short, long] = unitsOf(parseInk('$x$ $\\frac{(t+h)^2-t^2}{h}$')).filter(({ kind }) => kind === 'math')
     expect(weightOf(long!)).toBeGreaterThan(weightOf(short!) * 3)

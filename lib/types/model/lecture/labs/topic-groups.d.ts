@@ -22,6 +22,15 @@ export declare const branches: {
         intersections: string;
         interaction: string;
     };
+    engineering: {
+        structures: string;
+        signals: string;
+        electrical: string;
+        cad: string;
+        power: string;
+        embedded: string;
+        transport: string;
+    };
     mathematics: {
         algebra: string;
         analysis: string;

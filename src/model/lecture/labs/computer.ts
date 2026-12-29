@@ -136,7 +136,7 @@ export function links(p:Params,t:number){
 }
 export function flight(p:Params,t:number){
   const send=p.request!*.008/p.rate!, response=p.reply!*.008/p.rate!
-  const delay=p.distance!/200, arrival=send+delay,end=arrival+response+delay,ms=Math.min(2*t,end)
+  const delay=p.distance!/200, arrival=send+delay,end=response>0?arrival+response+delay:arrival,ms=Math.min(2*t,end)
   // 每个比特经过同样长的传播时间，先发的比特先到。
   // 距离为 0 时传播无需时间，串行发送仍要时间。按绝对时刻判断终点，免去相减误差。
   const traveled=(s:number)=>delay?clamp(s/delay):Number(s>=0)
@@ -144,7 +144,8 @@ export function flight(p:Params,t:number){
     front:traveled(ms-start),back:ms>=last?1:traveled(ms-start-spread),
     received:ms>=last?1:clamp((ms-start-delay)/spread),
   })
-  return {send,response,delay,arrival,ms,end,forward:traveling(0,send,arrival),back:traveling(arrival,response,end)}
+  return {send,response,delay,arrival,ms,end,forward:traveling(0,send,arrival),
+    back:response>0?traveling(arrival,response,end):{front:0,back:0,received:0}}
 }
 
 models.linked=lab({
@@ -164,27 +165,28 @@ models.linked=lab({
 })
 models.roundtrip=lab({
   cue:/网络(?:请求)?.{0,6}(?:时延|延迟)|传播时延|传输时延|往返时延|packet round trip|(?:network|propagation|transmission) (?:delay|latency)|round[ -]trip time/i,
-  title:['网络请求的往返时延','Packet round trip'],
+  title:['网络请求的单程与往返时延','Packet round trip and one-way delay'],
   why:['带宽翻倍，从发出请求到收到回复的时间会减半吗？','Does doubling bandwidth halve the entire request time?'],
   controls: [
     domain(ctl('request','请求大小','Request',50,1500,1000,50,'B',true),1,100000000,'whole, nonempty request in bytes'),
-    domain(ctl('reply','回复大小','Reply',50,1500,500,50,'B',true),1,100000000,'whole, nonempty reply in bytes'),
+    domain(ctl('reply','回复大小 · 0 只看单程','Reply · 0 for one way',0,1500,500,50,'B',true),0,100000000,'integer bytes, 0 for one way'),
     domain(ctl('rate','传输速率','Bit rate',1,100,2,.5,'Mb/s'),0.01,100000,'positive bit rate in Mb/s'),
     domain(ctl('distance','单程距离','One-way span',20,2000,400,20,'km'),0,40000,'nonnegative one-way path length'),
   ],
-  duration:p=>flight(p,0).end/2,compare:['rate',4,2],art:['computer/terminal','computer/server'],
+  duration:p=>flight(p,0).end/2,primary:'rate',compare:p=>({...p,rate:p.rate!<=50000?p.rate!*2:p.rate!/2}),art:['computer/terminal','computer/server'],
   fields:[['elapsed','已经过','Elapsed','ms'],['first','首比特单程传播','One-way propagation','ms'],['received','请求到达比例','Request delivered','%'],['reply','回复到达比例','Reply delivered','%']],
-  data:(p,t)=>{const f=flight(p,t);return [f.ms,f.delay,100*f.forward.received,100*f.back.received]},
+  data:(p,t)=>{const f=flight(p,t);return [f.ms,f.delay,100*f.forward.received,p.reply?100*f.back.received:'—']},
   marks:(p,e)=>{
     const a=flight(p,0)
     return [stop('sent','请求刚发完','Last bit sent',a.send/2),stop('bit','首比特到达','First bit arrives',a.delay/2),
-      stop('reply','开始回复','Reply starts',a.arrival/2),stop('end','收完回复','Reply complete',e)].sort((a,b)=>a.t-b.t)
+      ...(p.reply?[stop('reply','收齐请求，开始回复','Request received, reply starts',a.arrival/2),stop('end','收完回复','Reply complete',e)]:
+        [stop('reply','整包到达','Whole packet arrives',e)])].sort((a,b)=>a.t-b.t)
   },
   frame:(p,t)=>Number(flight(p,t).ms.toPrecision(6))+' ms',
   hint:['沿时间线拖小圆点，比较第一个比特和最后一个比特到达的时间。','Drag the time marker. Watch the first and last bits arrive.'],
   note:['带宽决定把比特全部送上线要多久。首比特跑到另一头所用的时间由距离和传播速度决定。','Bit rate controls serialization. Distance and signal speed set propagation delay.'],
   caption:['读数按毫秒算，播放速度按时长调整 · 线路示意','Time in ms · adaptive playback, link not to scale'],
-  math:[tex`T=\frac{8(B_q+B_r)}{R}+\frac{2d}{v}`,tex`v=2\times 10^8\ \mathrm{m/s}`],
-  assume:['单段双向链路，1 Mb/s = 10⁶ bit/s。收到完整请求立刻回复，忽略协议开销、排队、处理和重传。T 用 s，d 用 m。','Single link, same rate both ways, complete request before reply. No setup, overhead, queue, processing or retry. T in s, R in bit/s, d in m.'],
+  math:[tex`T_{\to}=\frac{8B_q}{R}+\frac{d}{v}`,tex`T_{\rm RTT}=T_{\to}+\frac{8B_r}{R}+\frac{d}{v}`,tex`v=2\times 10^8\ \mathrm{m/s}`],
+  assume:['单段双向链路，1 Mb/s = 10⁶ bit/s。回复大小为 0 时只走单程。有回复时收齐就发。忽略协议开销、排队、处理和重传。T 用 s，d 用 m。','One link, same bit rate both ways. Reply size 0 ends at full request delivery. No setup, overhead, queue, processing or retry. T in s, R in bit/s, d in m.'],
   source:'An Introduction to Computer Networks · Packets',
 })

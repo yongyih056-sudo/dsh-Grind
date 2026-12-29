@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { SystemPrompt } from '@deepseek-ai/dsh-system-prompt';
 import type { Desk, Waits } from './desk.js';
+import type { AskEfforts } from './effort.js';
 import type { LectureStore } from './store.js';
 declare module '@deepseek-ai/dsh-llm/types' {
     interface MessageSourceMap {
@@ -23,9 +24,10 @@ export type { Waits };
  * 光插进去不够：它手头那一段要整个写完才算一步，学习者举了手也得干等。所以他等着的事来了，手头只是提前备课的，先停下（`desk` 分得清）。
  * 它正忙的是另一种模式的事时改用 `followup`，等那一轮结束、换成讲课规则以后再说。
  */
-export declare function wake(ctx: Context, sessionId: string, text: string, { midTurn, waits, desk }?: {
+export declare function wake(ctx: Context, sessionId: string, text: string, { midTurn, waits, desk, efforts }?: {
     readonly midTurn?: boolean;
     readonly waits?: Waits | undefined;
     readonly desk?: Desk;
+    readonly efforts?: AskEfforts | undefined;
 }): WakeResult;
 //# sourceMappingURL=prompt.d.ts.map

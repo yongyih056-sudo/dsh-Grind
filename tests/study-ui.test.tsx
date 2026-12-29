@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TutorMainPanel } from '../src/client/layout/index.js'
 import { ReturnButton } from '../src/client/layout/return-button.js'
 import { Home } from '../src/client/study/home.js'
+import { ApiError } from '../src/client/request.js'
 import { createStudyHost, openableSessions } from '../src/client/study/host.js'
 import { bindStudyHost, closeSample, continueAs, editDraft, getStudy, goHome, loadTopic, NoWorkspaceError, openSample, openTopic, resetStudyForTests, showBoard, showChat, shownMode, startTopic, switchMode, type StudyHost } from '../src/client/study/state.js'
 import { studyText, whenText } from '../src/client/study/text.js'
@@ -370,6 +371,9 @@ describe('starting a topic', () => {
     host({ newSession: vi.fn(async () => { throw new NoWorkspaceError() }) })
     await act(startTopic)
     expect($(home, '[role="alert"]').textContent).toBe('还没有工作区。先在左栏打开一个文件夹，再回来开始。')
+    host({ newSession: vi.fn(async () => { throw new ApiError('gone', 'model-gone', []) }) })
+    await act(startTopic)
+    expect($(home, '[role="alert"]').textContent).toContain('点右上角的「模型」换一个')
   })
 
   it('goes to the topic already in that conversation instead of overwriting it', async () => {
@@ -569,6 +573,12 @@ describe('host services', () => {
     changed()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(done).toHaveBeenCalledWith('own')
+    expect(sessions.create).not.toHaveBeenCalled()
+  })
+  it('does not fall back to an ordinary conversation when the chosen model is gone', async () => {
+    const sessions = { list: list({ phase: 'ready', byId: {} }), create: vi.fn() }
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: false, error: { code: 'model-gone' } }, { status: 503 })))
+    await expect(createStudyHost(context({ uiSession, workspaces, sessions }), () => {}).newSession()).rejects.toMatchObject({ code: 'model-gone' })
     expect(sessions.create).not.toHaveBeenCalled()
   })
   it('holds the course conversation itself, and never moves the one the host has open', () => {

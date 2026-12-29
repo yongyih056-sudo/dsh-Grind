@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { SelectionState, Title } from '../../model/book/textbook.js'
 import type { Course } from '../../model/course/types.js'
 import { DropHere, PaperPicker, useDropping } from '../book/picker.js'
+import { useBookText } from '../book/text.js'
 import { useWebText } from '../book/web-text.js'
 import { borrowTray, broughtNow, closeDraft, trayState, useTray } from '../book/tray.js'
 import { Choice } from '../ui/answer.js'
@@ -88,6 +89,7 @@ function Desk({ course, selection, web }: { course: Course; selection: Selection
   const { step, cards = [], topic } = selection
   const zh = locale === 'zh'
   const online = useWebText()
+  const books = useBookText()
   const { busy } = useCourse()
   useLayoutEffect(() => borrowTray(sessionId, selection.draft), [sessionId])
   const tray = useTray()
@@ -109,6 +111,7 @@ function Desk({ course, selection, web }: { course: Course; selection: Selection
       <b>{web ? online.pick : step === 'find' && cards.length ? (zh ? '下载好以后，把文件拖到这里' : 'After downloading, drop the file here') : (zh ? '把教材拖到这里' : 'Drop your book here')}</b>
       <p className="dt2-muted">{web ? online.keep : zh ? '文件留在本机。导师读到哪几页，才把那几页的文字发给模型。' : 'Files stay on this device. Text goes to the model as the tutor reads the selected pages.'}</p>
       <PaperPicker textbook topic={course.topic} web={web} />
+      {ready === 'folder' && <p className="dt2-muted">{books.folderFirst}</p>}
       {ready === 'pick' && <p className="dt2-muted">{zh ? '勾选想学的章节。' : 'Choose the chapters to study.'}</p>}
       {ready !== 'none' && <button type="button" className="dt2-btn dt2-btn-accent" disabled={busy || ready !== 'ready'} data-dt2-action="use-books" onClick={() => void finish(true)}>{zh ? '照选好的内容排课' : 'Plan from my selection'}</button>}
     </div>

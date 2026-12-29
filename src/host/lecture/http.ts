@@ -10,6 +10,7 @@ import { prepAfter, progressOf, stepAt } from '../../model/lecture/guide.js'
 import { TELL_LINES } from '../../model/lecture/retell.js'
 import { LAB_INPUTS, CircledSchema, CursorSchema, LocaleSchema, QUESTION_MAX, SAFE_KEY, ToldLineSchema } from '../../model/lecture/schema.js'
 import type { LectureView } from '../../model/lecture/types.js'
+import type { AskEfforts } from './effort.js'
 import type { Waits, WakeResult } from './prompt.js'
 import { LectureError } from './store.js'
 import type { LectureStore } from './store.js'
@@ -35,6 +36,8 @@ export interface HttpDeps {
   readonly mendsOf?: (key: string, point: number) => string | undefined
   /** 最后那道自己写的题跳过了，没有回应可等：该请导师出小测了。返回要对它说的话。不在一门课里就没有。 */
   readonly quizNext?: (key: string) => string | undefined
+  /** 举手问的这一句想多深。 */
+  readonly efforts?: Pick<AskEfforts, 'list' | 'turn'> | undefined
   /** 听了一步、答了一题，记进当天的活跃度。 */
   readonly onStudied?: (what: 'steps' | 'answers') => void
 }
@@ -51,7 +54,7 @@ const MakeGuess = Session.extend({ segmentId: z.string().regex(SAFE_KEY), target
 const Frame = z.object({ at: z.string().regex(/^[A-Za-z0-9_-]{1,128}:\d{1,2}$/), setups: z.array(z.object({
   values: z.array(z.number()).max(LAB_INPUTS), time: z.number().nonnegative(),
 })).min(1).max(2) })
-const Question = Session.extend({ trial: Frame.optional(), text: z.string().trim().min(1).max(2000), circled: CircledSchema.optional(), known: z.boolean().optional(), point: z.number().int().min(1).max(8).optional() })
+const Question = Session.extend({ trial: Frame.optional(), effort: z.string().min(1).max(100).optional(), text: z.string().trim().min(1).max(2000), circled: CircledSchema.optional(), known: z.boolean().optional(), point: z.number().int().min(1).max(8).optional() })
 const Tell = Session.extend({ lines: z.array(ToldLineSchema).min(1).max(TELL_LINES) })
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -137,7 +140,7 @@ export function createHandler(deps: HttpDeps): Handler & Pick<ReturnType<typeof 
       answer(res, view, wake(sessionId, say(view, `「${question}」我的回答：${text}`, `My answer to "${question}": ${text}`), responseTo(sessionId, segmentId)))
     },
     '/question': async (body, res) => {
-      const { sessionId, text, circled, known, point, trial } = Question.parse(body)
+      const { sessionId, text, circled, known, point, trial, effort } = Question.parse(body)
       // 圈的那样东西已经不在板上了，就当没圈，问题照样送到
       const onBoard = (at: string): boolean => stepAt(store.need(sessionId), at) !== undefined
       const spot = circled && onBoard(circled.at) ? { ...circled, ...(circled.more ? { more: circled.more.filter(({ at }) => onBoard(at)) } : {}) } : undefined
@@ -148,6 +151,7 @@ export function createHandler(deps: HttpDeps): Handler & Pick<ReturnType<typeof 
       const reading = trial && (!circled || trial.at === spot?.at) ? trialFacts(view, trial) : ''
       const zh = spot ? `我在白板上圈住了${spot.words}。${text}` : text
       const en = spot ? `I circled ${spot.words} on the board. ${text}` : text
+      await deps.efforts?.turn(sessionId, effort)
       answer(res, view, wake(sessionId, say(view, `我打断一下（正讲到「${title}」）：${zh}${reading}`, `Let me interrupt (we are at "${title}"): ${en}${reading}`), responseTo(sessionId, `q${view.lecture.handCount}`)))
     },
     // 换学习者来讲。他说的话原样进对话，导师听完用 `whiteboard_listen` 标在板上
@@ -188,6 +192,10 @@ export function createHandler(deps: HttpDeps): Handler & Pick<ReturnType<typeof 
       if (path === '/cover' && req.method === 'GET') {
         const data = await coverUrl(url.searchParams.get('key') ?? '')
         return data ? send(res, 200, { ok: true, data }) : send(res, 404, { ok: false })
+      }
+      if (path === '/efforts' && req.method === 'GET') {
+        const { sessionId } = Session.parse({ sessionId: url.searchParams.get('sessionId') })
+        return send(res, 200, { ok: true, ...(await deps.efforts?.list(sessionId) ?? { efforts: [] }) })
       }
       if (path === '/state' && req.method === 'GET') {
         const { sessionId, telling } = Look.parse({ sessionId: url.searchParams.get('sessionId'), telling: url.searchParams.get('telling') ?? undefined })

@@ -89,11 +89,17 @@ const events:Record<string,[string,string]>={
 export function tcpEvent(p:Params,t:number,zh:boolean) {
   const frames=windowTrace(p),time=clamp(t||0,0,frames.length-1),i=Math.floor(time)
   const v=frames[i]!,name=events[v.kind]![zh?0:1]
-  return {v,frames,i,f:time-i,word:name+(v.id?' · '+v.id:''),ack:1+p.bytes!*v.base}
+  const last=Math.min(8,v.base+p.window!)
+  return {v,frames,i,f:time-i,word:name+(v.id?' · '+v.id:''),ack:1+p.bytes!*v.base,last,slots:last-v.next}
 }
 const tcpNote=(p:Params,t:number,zh:boolean)=>{
-  const {v,word}=tcpEvent(p,t,zh)
-  if(v.kind==='duplicate')return zh?'缺口还在。后来的段可以先存，累计确认还不能往右走。':'A gap remains. Buffer later data but keep the cumulative ACK fixed.'
+  const {v,word,last,slots}=tcpEvent(p,t,zh)
+  if(v.kind==='duplicate'||v.kind==='ack'){
+    const why=v.kind==='duplicate'?(zh?'后到的段先缓存，累计 ACK 没变。':'Out-of-order data stays buffered. The cumulative ACK is unchanged. '):
+      (zh?'ACK 指下一个要收的字节。':'ACK identifies the next byte needed. ')
+    if(v.base===8)return why+(zh?'8 段都收齐了。':'All 8 segments have arrived.')
+    return why+(zh?'发送窗口最远到第 '+last+' 段，还能新发 '+slots+' 段。':'The window ends at segment '+last+', leaving '+slots+' new slots.')
+  }
   if(v.kind==='timeout')return zh?'凑不齐 3 次重复确认，等超时再补。':'Too few duplicate ACKs. Resend on timeout.'
   if(v.kind==='fast')return zh?'收到了 3 次重复确认，先补最左边的缺口。':'Three duplicate ACKs. Retransmit the first gap.'
   return word+(zh?'。ACK 是下一个需要的字节号。':'. ACK is the next byte needed.')
@@ -142,7 +148,7 @@ export const transport:Collection={
   tcpwindow:lab({
     cue:/滑动窗口(?:协议|流控)|TCP.{0,6}(?:丢包|重传|窗口|流量控制)|累计确认|快速重传|tcp.{0,10}(?:window|retransmi|flow control)|sliding window protocol/i,
     title:['TCP 滑动窗口与丢包重传','TCP sliding window and retransmission'],
-    why:['第 2 段丢了，收到了第 3、4 段，累计 ACK 能越过缺口吗？','Segment 2 is lost. Can the cumulative ACK skip ahead when 3 and 4 arrive?'],
+    why:['第 2 段丢了，收到了第 3、4 段，累计 ACK 能越过缺口吗？','Segment 2 is lost. Can ACK skip to segments 3 and 4?'],
     controls:[ctl('window','发送上限','Send cap',1,8,4,1,'MSS',true),ctl('loss','丢第几段，0 不丢','Lost segment, 0 for none',0,8,2,1,'',true),
       domain(ctl('bytes','每段字节','Segment size',1,1500,100,1,'B',true),1,65495)],
     compare:['window',1,4],duration:p=>windowTrace(p).length-1,inline:['ack','sent','dup','retry'],
@@ -151,12 +157,16 @@ export const transport:Collection={
     marks:p=>{
       const a=windowTrace(p),at=(k:string)=>a.findIndex(v=>v.kind===k)
       const retry=Math.max(at('timeout'),at('fast'))
+      const first=a.findIndex(v=>v.kind==='ack'||v.kind==='duplicate')
+      const next=a.findIndex((v,i)=>i>p.window!&&(v.kind==='send'||v.kind==='fast'||v.kind==='timeout'))
+      const batch=next>0?next-1:a.length-1
       return[stop('burst','第一批已发','First flight',p.window!),...(at('lost')>0?[stop('loss','丢段','Lost',at('lost'))]:[]),
-        ...(retry>=0?[stop('retry','补缺口','Retransmit',retry)]:[]),stop('end','收齐','Complete',a.length-1)]
+        stop('firstAck','第 1 次确认','First ACK',first),stop('batch','首批反馈后','After first batch',batch),
+        ...(retry>=0?[stop('retry','补缺口','Retransmit',retry)]:[]),stop('end','收齐','Complete',a.length-1)].sort((a,b)=>a.t-b.t)
     },
     frame:(p,t,zh)=>tcpEvent(p,t,zh).word,hint:['点一个段让它丢一次。调小窗口，看能不能收到 3 次重复 ACK。','Pick a segment to lose once. Reduce the window and count duplicate ACKs.'],
     note:tcpNote,feedback:tcpNote,
-    assume:['数据从字节 1 开始，8 个等长段。按批发满、按序反馈，丢一次，缓存乱序段，逐段确认。固定发送上限，省略拥塞窗口变化、延迟 ACK、SACK 和计时细节。','Eight equal segments starting at byte 1. Fill then process feedback. One loss, buffer out-of-order data and ACK each arrival. Fixed cap. No cwnd dynamics, delayed ACK, SACK or timer durations.'],
+    assume:['数据从字节 1 开始，8 个等长段。按批发满、按序反馈，丢一次，缓存乱序段，逐段确认。固定发送上限，丢段选 0 表示不丢。省略拥塞窗口变化、延迟 ACK、SACK 和计时细节。','Eight equal segments starting at byte 1. Fill then process feedback. At most one loss. Buffer out-of-order data, ACK each arrival. Fixed cap. No cwnd dynamics, delayed ACK, SACK or timer durations.'],
     source:'RFC 9293 · Send window. RFC 5681 3.2 · Fast retransmit',
   }),
   congestion:lab({

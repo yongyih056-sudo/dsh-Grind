@@ -45,7 +45,7 @@ export async function preflight(dir: string, expected: number | undefined, cap: 
   await checkRoom(dir, expected ?? 1)
 }
 
-// Office 和照片生成的 PDF 也交路径给线程。书架编号仍取转换前的原文件。
+// Office 和照片生成的 PDF 也交路径给读书的进程。书架编号仍取转换前的原文件。
 export async function keepConverted<T>(dir: string, data: Uint8Array, keep: (file: string) => Promise<T>): Promise<T> {
   let folder: string | undefined
   try {

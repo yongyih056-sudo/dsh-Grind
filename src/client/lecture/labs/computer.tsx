@@ -155,7 +155,7 @@ function RoundTrip({p,t,compact,zh}:SceneProps){
   const left=compact?87:116, right=w-left,len=right-left
   const timeX=42+(w-84)*a.ms/a.end
   const received=a.ms>=a.arrival,front=a.ms>=a.delay
-  const phase=a.ms>=a.end?(zh?'回复收完了':'Reply complete'):received?(zh?'收到请求，正在回复':'Sending the reply')
+  const phase=!p.reply&&received?(zh?'包尾到达，整包收齐':'Last bit in · packet complete'):a.ms>=a.end?(zh?'回复收完了':'Reply complete'):received?(zh?'收到请求，正在回复':'Sending the reply')
     :front?(zh?'开头到了，末尾还没到':'First bit arrived, last bit in transit'):(zh?'开头还在路上':'First bit in transit')
   return <g>
     <Tag x={w/2} y={compact?46:25} strong>{phase}</Tag>
@@ -172,8 +172,8 @@ function RoundTrip({p,t,compact,zh}:SceneProps){
       </Skin>
       <Tag x={right+39} y={y+54} color={muted} size={17}>{zh?'服务器':'Server'}</Tag>
     </g>
-    {[a.forward,a.back].map((part,i)=>{
-      const color=i?teal:blue,Y=y+(i?18:-18),label=i?zh?'回复':'Reply':zh?'请求':'Request'
+    {(p.reply?[a.forward,a.back]:[a.forward]).map((part,i)=>{
+      const color=i?teal:blue,Y=p.reply?y+(i?18:-18):y,label=i?zh?'回复':'Reply':zh?'请求':'Request'
       const X=(f:number)=>i?right-f*len:left+f*len
       return <g key={i} {...spot('travel'+i,`${label} · ${fmt(part.received*100,2)}%`,'line')}>
         <Guide x={left} y={Y} u={right} v={Y} color={muted}/>
@@ -185,6 +185,7 @@ function RoundTrip({p,t,compact,zh}:SceneProps){
         </>}
       </g>
     })}
+    {!p.reply&&<Tag x={w/2} y={y+37} color={teal} size={17}>{p.distance} km  ·  {p.rate} Mb/s</Tag>}
     <Tag x={w/2} y={h-82} color={muted} size={16}>{zh?'空心点是开头，方块是末尾':'Circle · first bit     Square · last bit'}</Tag>
     <Guide x={42} y={h-53} u={w-42} v={h-53} dash={false}/>
     <Pin x={timeX} y={h-53} id="now" word={digits(a.ms,6)+' ms'} color={blue}/>

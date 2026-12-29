@@ -77,16 +77,26 @@ export function loopPath({ x, y, w, h }: Box): string {
   return `M${points.join('L')}`
 }
 
-export function Mark({ mark, boxes, player }: { readonly mark: At<MarkAction | CrossAction>; readonly boxes: readonly Box[]; readonly player: LecturePlayer }): ReactNode {
+/** 书页上正讲着的那一处：不管导师圈的还是划的，底下都涂亮。`edge`：页边空白的地方，在那儿竖一条，走神回来一眼找得到。 */
+export function Lit({ boxes, edge }: { readonly boxes: readonly Box[]; readonly edge?: number | undefined }): ReactNode {
+  if (boxes.length === 0) return null
+  const [top, bottom] = [Math.min(...boxes.map(({ y }) => y)), Math.max(...boxes.map(({ y, h }) => y + h))]
+  return <g className="dt2-wb-lit">{boxes.map(({ x, y, w, h }, i) => <rect key={i} x={x - 3} y={y - 2} width={w + 6} height={h + 4} rx={4} />)}{edge !== undefined && <path d={`M${edge} ${top}V${bottom}`} />}</g>
+}
+
+/** `lit`：书页上最新的一处。 */
+export function Mark({ mark, boxes, player, lit = false, edge }: { readonly mark: At<MarkAction | CrossAction>; readonly boxes: readonly Box[]; readonly player: LecturePlayer; readonly lit?: boolean; readonly edge?: number }): ReactNode {
   const p = ease(useProgress(player, mark.beat))
   if (p === 0) return null
-  return boxes.map((box, i) => {
+  const drawn = boxes.map((box, i) => {
     const part = Math.min(1, Math.max(0, p * boxes.length - i))
     if (mark.action.type === 'cross') return <path key={i} className="dt2-wb-stroke" d={strikePath(box)} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - part} />
+    if (mark.action.area) return <rect key={i} className="dt2-wb-area" x={box.x} y={box.y} width={box.w} height={box.h} rx={6} opacity={part} />
     if (mark.action.style === 'highlight') return <rect key={i} className="dt2-wb-hl" x={box.x - 2} y={box.y} width={(box.w + 4) * part} height={box.h} rx={3} />
     const d = mark.action.style === 'circle' ? loopPath(box) : `M${box.x - 1} ${box.y + box.h + 1}q${box.w / 2} 3 ${box.w + 2} -0.5`
     return <path key={i} className="dt2-wb-stroke" d={d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - part} />
   })
+  return lit ? <><Lit boxes={boxes} edge={edge} />{drawn}</> : drawn
 }
 
 const STICKERS: Record<NoteStyle, IconName> = { key: 'spark', example: 'edit', careful: 'alert' }

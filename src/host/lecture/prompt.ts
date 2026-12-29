@@ -8,6 +8,7 @@ import { stateSummary } from '../../model/lecture/guide.js'
 import type { LectureView } from '../../model/lecture/types.js'
 import { demosFor } from './demos.js'
 import type { Desk, Waits } from './desk.js'
+import type { AskEfforts } from './effort.js'
 import { LECTURE_PROTOCOL } from './protocol.js'
 import type { LectureStore } from './store.js'
 
@@ -44,9 +45,11 @@ export type { Waits }
  * 光插进去不够：它手头那一段要整个写完才算一步，学习者举了手也得干等。所以他等着的事来了，手头只是提前备课的，先停下（`desk` 分得清）。
  * 它正忙的是另一种模式的事时改用 `followup`，等那一轮结束、换成讲课规则以后再说。
  */
-export function wake(ctx: Context, sessionId: string, text: string, { midTurn = true, waits, desk }: { readonly midTurn?: boolean; readonly waits?: Waits | undefined; readonly desk?: Desk } = {}): WakeResult {
+export function wake(ctx: Context, sessionId: string, text: string, { midTurn = true, waits, desk, efforts }: { readonly midTurn?: boolean; readonly waits?: Waits | undefined; readonly desk?: Desk; readonly efforts?: AskEfforts | undefined } = {}): WakeResult {
   const agent = ctx.get('agents')?.get(sessionId as never)
   if (!agent) return { prompted: false, reason: 'no-live-agent' }
+  // 上一问已经答完了、等级还没换回来的（比如中途关过 DSH），先换回来
+  efforts?.settle(sessionId)
   const message = createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'whiteboard-lecture' } })
   const yields = waits !== undefined && desk?.wait(sessionId, waits) === true
   if (midTurn && yields && agent.status === 'running') {

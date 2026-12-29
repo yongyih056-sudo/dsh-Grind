@@ -10,6 +10,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ToolDefinition, ToolRegistry } from '@deepseek-ai/dsh-tools';
 import type { CheckInput, Element } from '../../model/lecture/check.js';
 import type { LectureView, Step } from '../../model/lecture/types.js';
+import type { AskEfforts } from './effort.js';
 import type { Pictures } from './pictures.js';
 import type { LectureStore } from './store.js';
 export declare const TOOL_NAME = "whiteboard_teach";
@@ -39,7 +40,7 @@ export interface TeachRoute {
 }
 /** 自写题可以考以前的课。按被回应的原题取点号范围。合答时一份错点不能同时记给两题。 */
 export declare function missedIn(before: LectureView, replyTo: readonly string[] | undefined, missed: number[], course: TeachRoute): number[];
-export declare function createTeachTool(store: LectureStore, isLinked: (agent: Agent | undefined) => boolean, course?: TeachRoute, pictures?: Pictures): ToolDefinition;
+export declare function createTeachTool(store: LectureStore, isLinked: (agent: Agent | undefined) => boolean, course?: TeachRoute, pictures?: Pictures, efforts?: Pick<AskEfforts, 'settle'>): ToolDefinition;
 /** 按会话开放工具：宿主问「这个 Agent 有哪些工具」时，没开课或不在教学模式的会话得到空列表。 */
-export declare function createRegistry(ctx: Context, store: LectureStore, isActive?: (sessionId: string) => boolean, course?: TeachRoute, pictures?: Pictures): Pick<ToolRegistry, 'get' | 'getAll'>;
+export declare function createRegistry(ctx: Context, store: LectureStore, isActive?: (sessionId: string) => boolean, course?: TeachRoute, pictures?: Pictures, efforts?: Pick<AskEfforts, 'settle'>): Pick<ToolRegistry, 'get' | 'getAll'>;
 //# sourceMappingURL=tools.d.ts.map

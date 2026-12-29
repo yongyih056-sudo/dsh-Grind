@@ -10,6 +10,7 @@ import { Stage } from '../lecture/views/stage.js'
 import { STYLES } from '../styles.js'
 import { useLocale } from '../text.js'
 import { Line } from '../ui/words.js'
+import { Backdrop } from '../ui/glass.js'
 import { Icon } from '../ui/icons.js'
 import { TutorFace } from '../ui/tutor.js'
 import { HAND_STEP, sampleApi, samplePreview } from './sample.js'
@@ -26,7 +27,7 @@ export function SampleLesson(): ReactNode {
   const from = useStudy().sampleFrom
   return (
     <div className="dt2-shell" data-dt2-root="sample">
-      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
+      <Backdrop /><Style css={STYLES + BOARD_STYLES + STUDY_STYLES} />
       <header className="dt2-bar" data-window-drag="">
         <Trail levels={[{ at: 'leave-sample', label: from === 'home' ? copy.home : copy.sampleFrom, go: closeSample }]} title={copy.sampleName} />
       </header>

@@ -1,4 +1,5 @@
 /** 带着自己的课本上一门课：开课、导师读书、照着书排课、书页上白板。走真的接口和真的工具，导师的话由测试来说。 */
+import { looked } from '../../src/host/book/looked.js'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -125,6 +126,14 @@ describe('书页上白板', () => {
     await expect(it.use(it.a, 'whiteboard_teach', teach([page(it.book.id), mark('温度差最大')]))).rejects.toThrow('copy a few words exactly from')
     await expect(it.use(it.a, 'whiteboard_teach', teach([page(it.book.id, 11)]))).rejects.toThrow('not among the pages the learner chose')
     expect(await it.use(it.a, 'whiteboard_teach', teach([page(it.book.id), mark('差得最多, 所以凉得最快')]))).toMatchObject({ ok: true })
+  })
+
+  it('书上的插图按位置标：没看过那一页的图就退回去；看过了就行，说的只是名字，不用在书上找得到', async () => {
+    const it = await ready()
+    const part = { say: '看这一段曲线。', do: { type: 'mark', target: 'sheet', snippet: '最陡的一段', style: 'highlight', note: '凉得最快', area: { x: 20, y: 28, w: 30, h: 10 } } }
+    await expect(it.use(it.a, 'whiteboard_teach', teach([page(it.book.id), part]))).rejects.toThrow('whose picture you have seen')
+    looked('a', it.book.id, 7)
+    expect(await it.use(it.a, 'whiteboard_teach', teach([page(it.book.id), part]))).toMatchObject({ ok: true })
   })
 
   it('板上写明是哪本书第几页，用印的页码；课里只记圈的那几个字，不存书上别的字和图', async () => {

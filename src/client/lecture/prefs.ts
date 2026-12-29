@@ -56,9 +56,10 @@ export type Trying = 'ask' | 'try' | 'listen'
 export const TRYING: readonly Trying[] = ['ask', 'try', 'listen']
 /** `voice`：空着是自动挑电脑自带的；`system:名字` 或 `deepseek:音色` 是自己选的。 */
 /** `sound`：关了声音，下一节、下次打开都还是关着的。 */
-export interface BoardPrefs { readonly font: string; readonly size: BoardSize; readonly voice: string; readonly trying: Trying; readonly sound: boolean }
+/** `effort`：举手提问用哪一档推理等级。空着是和这门课一样。 */
+export interface BoardPrefs { readonly font: string; readonly size: BoardSize; readonly voice: string; readonly trying: Trying; readonly sound: boolean; readonly effort: string }
 const KEY = 'dsh-diagnostic-tutor:board'
-const DEFAULTS: BoardPrefs = { font: CMU, size: 'medium', voice: '', trying: 'ask', sound: true }
+const DEFAULTS: BoardPrefs = { font: CMU, size: 'medium', voice: '', trying: 'ask', sound: true, effort: '' }
 
 function stored(): BoardPrefs {
   try {
@@ -69,6 +70,7 @@ function stored(): BoardPrefs {
       voice: typeof saved.voice === 'string' && /^(system|deepseek):./.test(saved.voice) ? saved.voice.slice(0, 120) : DEFAULTS.voice,
       trying: TRYING.find((one) => one === saved.trying) ?? DEFAULTS.trying,
       sound: saved.sound !== false,
+      effort: typeof saved.effort === 'string' ? saved.effort.slice(0, 100) : DEFAULTS.effort,
     }
   } catch { return DEFAULTS }
 }
@@ -76,6 +78,7 @@ let prefs: BoardPrefs | undefined
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
 const get = (): BoardPrefs => (prefs ??= stored())
+export const boardPrefs = get
 
 export function setBoardPrefs(next: Partial<BoardPrefs>): void {
   prefs = { ...get(), ...next }
@@ -87,6 +90,9 @@ export const useBoardPrefs = (): BoardPrefs =>
   useSyncExternalStore(subscribe, get, () => DEFAULTS)
 
 const face = (url: string, style: string, weight: string): string => `@font-face { font-family: dt2-cmu; src: url(${url}) format("woff2"); font-style: ${style}; font-weight: ${weight}; font-display: block; }`
-/** 自带的字体里没有 H₂O、x⁶ 这样的小数字；让宋体来补，每个会占满一个汉字宽，中间空一截。 */
-const SMALL = '@font-face { font-family: dt2-small; src: local("STIX Two Text Regular"), local("STIXTwoText"), local("Cambria"), local("Palatino"), local("Liberation Serif"), local("DejaVu Serif"); unicode-range: U+2070-209C; }'
+/**
+ * 自带的字体里没有 H₂O、x⁶ 这样的小数字；让宋体来补，每个会占满一个汉字宽，中间空一截。
+ * ¹²³ 在另一段（U+B2、B3、B9），也要写上：有的 Windows 上，华文宋体的 ¹ 带着「½」里的那道斜杠，g⁻¹=N 会画成 g⁻¹⁄=N。
+ */
+export const SMALL = '@font-face { font-family: dt2-small; src: local("STIX Two Text Regular"), local("STIXTwoText"), local("Cambria"), local("Palatino"), local("Liberation Serif"), local("DejaVu Serif"); unicode-range: U+B2-B3, U+B9, U+2070-209C; }'
 export const FONT_FACES = [face(regular, 'normal', '100 500'), face(bold, 'normal', '600 900'), face(italic, 'italic', '100 900'), SMALL].join('\n')

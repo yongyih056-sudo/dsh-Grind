@@ -29,6 +29,17 @@ describe('把一截截字拼成行', () => {
   })
 })
 
+describe('LaTeX 排的不等号', () => {
+  const piece = (text: string, x: number, w: number): Piece => ({ text, x, base: 100, w, size: 10 })
+  it.each([
+    ['斜杠和等号分两截', [piece('gNg', 50, 20), piece('\u0338', 73, 0), piece('= N', 73, 20)]],
+    ['中间夹着空格', [piece('gNg', 50, 20), piece(' ', 70, 3), piece('\u0338', 73, 0), piece(' ', 73, 0), piece('= N', 73, 20)]],
+    ['字体没说斜杠是什么字，读成没有宽度的 6', [piece('gNg', 50, 20), piece(' ', 70, 3), piece('6', 73, 0), piece('= N', 73, 20)]],
+    ['连在一截里', [piece('gNg \u0338= N', 50, 43)]],
+  ])('%s，都读成 ≠', (_, pieces) => { expect(pageText({ lines: linesOf(pieces, 600, 800) }).replace(/ /g, '')).toBe('gNg≠N') })
+  it('真的 6 不动', () => { expect(pageText({ lines: linesOf([piece('a', 50, 5), piece('6', 60, 5), piece('= b', 66, 15)], 600, 800) }).replace(/ /g, '')).toBe('a6=b') })
+})
+
 describe('认目录和页码', () => {
   const titles = (list: readonly { title: string; from: number; to: number }[]) => list.map(({ title, from, to }) => `${title}|${from}-${to}`)
 

@@ -28,6 +28,12 @@ export declare const ActionSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         underline: "underline";
     }>;
     note: z.ZodOptional<z.ZodString>;
+    area: z.ZodOptional<z.ZodObject<{
+        x: z.ZodNumber;
+        y: z.ZodNumber;
+        w: z.ZodNumber;
+        h: z.ZodNumber;
+    }, z.core.$strict>>;
 }, z.core.$strict>, z.ZodObject<{
     type: z.ZodLiteral<"cross">;
     target: z.ZodString;
@@ -553,6 +559,12 @@ export declare const StepSchema: z.ZodObject<{
             underline: "underline";
         }>;
         note: z.ZodOptional<z.ZodString>;
+        area: z.ZodOptional<z.ZodObject<{
+            x: z.ZodNumber;
+            y: z.ZodNumber;
+            w: z.ZodNumber;
+            h: z.ZodNumber;
+        }, z.core.$strict>>;
     }, z.core.$strict>, z.ZodObject<{
         type: z.ZodLiteral<"cross">;
         target: z.ZodString;
@@ -1155,6 +1167,12 @@ export declare const TeachArgsSchema: z.ZodObject<{
                 underline: "underline";
             }>;
             note: z.ZodOptional<z.ZodString>;
+            area: z.ZodOptional<z.ZodObject<{
+                x: z.ZodNumber;
+                y: z.ZodNumber;
+                w: z.ZodNumber;
+                h: z.ZodNumber;
+            }, z.core.$strict>>;
         }, z.core.$strict>, z.ZodObject<{
             type: z.ZodLiteral<"cross">;
             target: z.ZodString;

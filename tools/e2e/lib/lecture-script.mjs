@@ -70,6 +70,15 @@ export const LAB = [
   ] },
 ]
 
+/** 主题写「简支梁怎么受力」的课给 `classroom-walk.mjs` 用：16 个理工科实验分两段放上白板。 */
+const show = (model, i) => ({ say: `看第 ${i + 1} 个实验，先看它自己动一遍。`, do: { type: 'physics', id: `lab${i}`, model } })
+export const CLASSROOM = [
+  { kind: 'lesson', title: '梁、信号和电机', card: LESSON[0].card, wonder: ['支座会往上顶吗？'],
+    steps: ['simplebeam', 'aliaspair', 'tonefilter', 'threephase', 'rotatingfield', 'neutralwire', 'gridbalance', 'powerangle'].map(show) },
+  { kind: 'lesson', title: '图纸、单片机和网络', last: true,
+    steps: ['inertiaresponse', 'sketchlock', 'holeoffset', 'boredepth', 'gpio', 'pwm', 'irq', 'flightcap'].map((model, i) => show(model, i + 8)) },
+]
+
 // 第一次故意圈一个板书里没有的词，看插件会不会退回、导师能不能改对
 const broken = structuredClone(LESSON[0])
 broken.steps.find(({ do: action }) => action.type === 'mark').do.snippet = '指令'

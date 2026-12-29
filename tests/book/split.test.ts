@@ -200,6 +200,89 @@ describe('认题', () => {
       expect(await inkPagesOf(join(dir, 'none'), pages)).toBeUndefined()
     } finally { await rm(dir, { recursive: true, force: true }) }
   })
+
+  it('墨迹块与下一行字粘连时截断到其上方，不整块丢弃；窄题不拉成整栏宽', () => {
+    const p1 = sheet(
+      { y: 0.12, h: 0.02, runs: [[0.10, 0.25, '1. Short narrow question']] },
+      { y: 0.30, h: 0.02, runs: [[0.10, 0.70, '2. Wide question occupying the full column width']] },
+      { y: 0.55, h: 0.02, runs: [[0.10, 0.40, '3. Question whose diagram merges down']] },
+      { y: 0.80, h: 0.02, runs: [[0.10, 0.40, '4. Question spilling across pages']] },
+    )
+    const p2 = sheet(
+      { y: 0.60, h: 0.02, runs: [[0.10, 0.40, '5. Next question below spilled image']] },
+    )
+    const ink = [
+      [
+        [0.10, 0.12, 0.35, 0.14],
+        [0.10, 0.30, 0.80, 0.32],
+        [0.10, 0.58, 0.78, 0.83],
+      ],
+      [
+        [0.12, 0.04, 0.84, 0.63],
+      ],
+    ] as const
+    const [q1, , q3, q4] = splitExam([p1, p2], '2025 期末试卷.pdf', [], ink).papers[0]!.questions
+    // q1 窄题按自身宽度收紧，不跟 q2 拉到 0.80
+    expect(q1!.cuts[0]!.x + q1!.cuts[0]!.w).toBeLessThan(0.45)
+    // q3 同页墨迹与 q4 标题粘连，截断到 q4 上方（0.80 - 0.004）
+    expect(q3!.cuts[0]!.y + q3!.cuts[0]!.h).toBeCloseTo(0.796, 3)
+    // q4 跨页墨迹与 p2 首行粘连，截断到 0.60 - 0.008 = 0.592，而非整块丢弃
+    expect(q4!.cuts).toHaveLength(2)
+    expect(q4!.cuts[1]).toMatchObject({ page: 2, x: 0.12, y: 0.04, w: 0.72, h: 0.552 })
+  })
+
+  it('双栏页忽略横跨中缝的粘连墨迹块，不拉宽侵占邻栏', () => {
+    const p1: BookPage = {
+      w: 842, h: 595,
+      lines: [
+        { y: 0.15, h: 0.02, runs: [[0.06, 0.35, '1. (5 分) Left column question one']] },
+        { y: 0.25, h: 0.02, runs: [[0.06, 0.35, 'Extra line in left column one']] },
+        { y: 0.35, h: 0.02, runs: [[0.06, 0.35, '2. (5 分) Left column question two']] },
+        { y: 0.45, h: 0.02, runs: [[0.06, 0.35, 'Extra line in left column two']] },
+        { y: 0.15, h: 0.02, runs: [[0.54, 0.35, '3. (5 分) Right column question three']] },
+        { y: 0.25, h: 0.02, runs: [[0.54, 0.35, 'Extra line in right column three']] },
+        { y: 0.35, h: 0.02, runs: [[0.54, 0.35, '4. (5 分) Right column question four']] },
+        { y: 0.45, h: 0.02, runs: [[0.54, 0.35, 'Extra line in right column four']] },
+      ],
+    }
+    const fused = [[0.05, 0.20, 0.94, 0.50]] as const
+    const [q1, , q3] = splitExam([p1], '2025 期末试卷.pdf', [], [fused]).papers[0]!.questions
+    expect(q1!.cuts[0]!.x + q1!.cuts[0]!.w).toBeLessThan(0.5)
+    expect(q3!.cuts[0]!.x).toBeGreaterThan(0.5)
+  })
+
+  it('下一页第一题外面有框时，框边不算上一题的配图', () => {
+    const p1 = sheet(
+      { y: 0.12, h: 0.02, runs: [[0.10, 0.60, '1. Question one is here with text']] },
+      { y: 0.40, h: 0.02, runs: [[0.10, 0.60, '2. Question two is here with text']] },
+      { y: 0.80, h: 0.02, runs: [[0.10, 0.60, '3. Question three at the bottom']] },
+    )
+    const p2 = sheet(
+      { y: 0.12, h: 0.02, runs: [[0.10, 0.60, '4. Question four inside a frame']] },
+      { y: 0.50, h: 0.02, runs: [[0.10, 0.60, '5. Question five after the frame']] },
+    )
+    const ink = [[[0.10, 0.12, 0.70, 0.14]], [[0.08, 0.09, 0.92, 0.45]]] as const
+    expect(splitExam([p1, p2], '2025 期末试卷.pdf', [], ink).papers[0]!.questions[2]!.cuts).toHaveLength(1)
+  })
+
+  it('双栏里图和邻栏粘成一块时，左边的窄题留着整栏宽，不把字右边的图切掉', () => {
+    const p1: BookPage = {
+      w: 842, h: 595,
+      lines: [
+        { y: 0.15, h: 0.02, runs: [[0.06, 0.14, '1. (5 分) Left one']] },
+        { y: 0.25, h: 0.02, runs: [[0.06, 0.14, 'short extra line']] },
+        { y: 0.45, h: 0.02, runs: [[0.06, 0.35, '2. (5 分) Left column question two']] },
+        { y: 0.55, h: 0.02, runs: [[0.06, 0.35, 'Extra line in left column two']] },
+        { y: 0.15, h: 0.02, runs: [[0.54, 0.35, '3. (5 分) Right column question three']] },
+        { y: 0.25, h: 0.02, runs: [[0.54, 0.35, 'Extra line in right column three']] },
+        { y: 0.45, h: 0.02, runs: [[0.54, 0.35, '4. (5 分) Right column question four']] },
+        { y: 0.55, h: 0.02, runs: [[0.54, 0.35, 'Extra line in right column four']] },
+      ],
+    }
+    const [q1] = splitExam([p1], '2025 期末试卷.pdf', [], [[[0.25, 0.17, 0.94, 0.40]]]).papers[0]!.questions
+    expect(q1!.cuts[0]!.x + q1!.cuts[0]!.w).toBeGreaterThan(0.4)
+    expect(q1!.cuts[0]!.x + q1!.cuts[0]!.w).toBeLessThan(0.5)
+  })
 })
 
 describe('数次数', () => {

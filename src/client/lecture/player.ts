@@ -17,7 +17,7 @@ import { actionMs, speechMs } from '../../model/lecture/timing.js'
 import type { Cursor, Guess, Segment } from '../../model/lecture/types.js'
 import { orderBeats } from './order.js'
 import type { Beat } from './order.js'
-import { beatLines, breakpoint, BREATH_MS, cueOf, GAP_MS, GATE_MS, goesOn, repliedTo, restPhaseOf, spokenOf, stoppedAt } from './playing.js'
+import { beatLines, breakpoint, BREATH_MS, cueOf, GAP_MS, GATE_MS, goesOn, repliedTo, restPhaseOf, saidIn, spokenOf, stoppedAt } from './playing.js'
 import type { Breakpoint, Pace, Phase, PlayerHooks, PlayerLine, PlayerView } from './playing.js'
 import { silentVoice } from './voice.js'
 import type { Voice } from './voice.js'
@@ -272,7 +272,7 @@ export class LecturePlayer {
     if (invite !== undefined) this.#held = beat.key
     else if (this.#held === beat.key) this.#held = undefined
     const guess = this.guessAt(index)
-    this.#sentences = invite === undefined ? beatLines(beat, guess, this.#hooks.verdict) : linesOf(invite)
+    this.#sentences = invite === undefined ? beatLines(beat, guess, this.#hooks.verdict) : linesOf(invite, saidIn(beat))
     this.#duration = this.#instant || invite !== undefined ? 0 : actionMs(beat.step.do, speechMs(aloudOf(beat.step.say), this.#rate))
     this.#elapsed = 0
     this.#drawing = false
@@ -346,7 +346,7 @@ export class LecturePlayer {
     const next = waiting ?? this.#order[this.#shown]
     const beat = this.#order[this.#active]
     const flows = next !== undefined && (next.part === beat?.part || (this.#pace === 'flow' && this.#only === undefined && this.#breaks.length === 0 && (beat?.step.do?.type !== 'ask' || this.#answered())))
-    return [...this.#sentences.slice(index + 1), ...(flows ? linesOf((waiting ? undefined : this.#inviteAt(this.#shown)) ?? next.step.say) : [])].slice(0, 2).map(({ aloud }) => aloud)
+    return [...this.#sentences.slice(index + 1), ...(flows ? linesOf((waiting ? undefined : this.#inviteAt(this.#shown)) ?? next.step.say, saidIn(next)) : [])].slice(0, 2).map(({ aloud }) => aloud)
   }
 
   #hush(): void { this.#stopVoice(); this.#stopVoice = () => {} }

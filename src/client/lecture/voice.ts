@@ -3,6 +3,7 @@
  * 学习者自己选了 DeepSeek 的声音时，才交给 `cloud-voice.ts`。
  * 没有可用语音时换成「无声」：按估算时间走字幕，板书照常写。
  */
+import { asRead } from '../../model/lecture/readings.js'
 import { speechMs } from '../../model/lecture/timing.js'
 import { CLOUD_VOICES } from '../../model/lecture/timing.js'
 import type { Locale } from '../../model/lecture/types.js'
@@ -83,8 +84,16 @@ export async function listVoices(locale: Locale): Promise<{ name: string; good: 
 export async function chosenVoice(locale: Locale, choice: string, onTrouble: (problem: CloudProblem) => void): Promise<Voice | undefined> {
   const own = await systemVoice(locale, choice.startsWith('system:') ? choice.slice(7) : undefined)
   const cloud = CLOUD_VOICES.find((id) => choice === `deepseek:${id}`)
-  return cloud ? cloudVoice(cloud, own, onTrouble) : own
+  const voice = cloud ? cloudVoice(cloud, own, onTrouble) : own
+  return voice && locale === 'zh' ? wellRead(voice) : voice
 }
+
+/** 多音字先换好再念，哪种声音都一样。长短不变，从第几个字接着读、读到哪了都不受影响。 */
+const wellRead = (voice: Voice): Voice => ({
+  silent: voice.silent,
+  speak: (text, options) => voice.speak(asRead(text), options),
+  ...(voice.prepare ? { prepare: (texts) => voice.prepare!(texts.map(asRead)) } : {}),
+})
 
 export async function systemVoice(locale: Locale, name?: string): Promise<Voice | undefined> {
   const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined

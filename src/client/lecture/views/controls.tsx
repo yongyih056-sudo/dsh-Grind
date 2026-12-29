@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { AnswerRow } from '../../ui/answer.js'
 import { Icon } from '../../ui/icons.js'
+import { GlassSwitch } from '../../ui/glass.js'
 import { PlainSwitch } from '../../ui/plain.js'
 import { TutorFace, TutorReaction } from '../../ui/tutor.js'
 import type { Locale, Segment } from '../../../model/lecture/types.js'
@@ -15,6 +16,8 @@ import { useLocale, useText } from '../text.js'
 import { setPicturesOn, usePicturesOn } from '../pictures.js'
 import { CircleCaption, CirclePanel } from './circle.js'
 import type { PenState } from './circle.js'
+import type { AskEffortReply } from '../../../model/own-model.js'
+import { EffortPick } from './effort.js'
 import { VoicePick } from './voices.js'
 import { WaitedHere } from './waiting.js'
 
@@ -33,6 +36,8 @@ export interface ControlsProps {
   readonly onPlay: () => void
   readonly onSound: () => void
   readonly onAsk: (text: string) => Promise<void>
+  /** 举手提问能选哪几档推理等级。 */
+  readonly efforts?: AskEffortReply | undefined
   readonly onMore: () => void
   /** 这一步少了画面，还没补上。 */
   readonly lost?: boolean
@@ -134,6 +139,7 @@ export function Tune({ player, view, sound, locale, onSound, shared = false, tun
           </div>
           <Type />
           <div className="dt2-wb-pop-row"><PlainSwitch locale={look} /></div>
+          {!shared && <div className="dt2-wb-pop-row"><GlassSwitch locale={look} /></div>}
           {!shared && <Photos />}
         </div>
       )}
@@ -230,7 +236,7 @@ export function Controls(props: ControlsProps): ReactNode {
       {meaning && (!asking || (question === 'typing' && !circling)) && (
         <p className="dt2-wb-mean" role="note" data-dt2-wb-mean=""><span><b>{meaning.word}</b><Line text={meaning.plain} /></span><button type="button" className="dt2-btn dt2-btn-quiet dt2-btn-icon" aria-label={copy.termClose} title={copy.termClose} onClick={() => setPicked(null)}><Icon name="close" size={14} /></button></p>
       )}
-      {circling && <CirclePanel pen={circling} busy={busy} onAsk={ask} onCancel={() => player.resume()} />}
+      {circling && <CirclePanel pen={circling} busy={busy} onAsk={ask} onCancel={() => player.resume()}><EffortPick choices={props.efforts} disabled={busy} /></CirclePanel>}
       {/* 说不出该问什么的人，从这几句开口 */}
       {!still && wonders.length > 0 && ((asking && question === 'typing' && !circling) || phase === 'part-end') && (
         <div className="dt2-wb-wonder" data-dt2-wb-wonder=""><span>{copy.wonder}</span>{wonders.map((text) => <button key={text} type="button" className="dt2-chip" disabled={busy} onClick={() => { if (!asking) player.interrupt(); void ask(text) }}><Line text={text} /></button>)}</div>
@@ -246,6 +252,7 @@ export function Controls(props: ControlsProps): ReactNode {
           <AnswerRow autoFocus placeholder={copy.questionPlaceholder} send={copy.send} disabled={busy} onSend={ask}>
             <button type="button" className="dt2-btn dt2-btn-quiet" onClick={() => player.resume()}>{copy.cancel}</button>
           </AnswerRow>
+          <EffortPick choices={props.efforts} disabled={busy} />
         </div>
       )}
       {asking && question !== 'typing' && <div className="dt2-wb-main"><button type="button" className={question === 'sent' ? 'dt2-btn' : 'dt2-btn dt2-btn-accent'} onClick={() => player.resume()}>{question === 'sent' ? copy.listenOn : copy.resume}</button>{question === 'unanswered' && onChat && <button type="button" className="dt2-btn" data-dt2-wb-act="open-chat" onClick={onChat}>{copy.openChat}</button>}</div>}

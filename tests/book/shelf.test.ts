@@ -1,11 +1,11 @@
 /** 书架：放进来、认格式、画页，和界面用的接口。Word、PPT 的转换和画图由假的 Office 顶着；真的那套在 `tools/e2e/book-walk.mjs` 里走。 */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BOOK_PREFIX, createBookHandler } from '../../src/host/book/http.js'
@@ -233,11 +233,36 @@ describe.skipIf(!process.env.CI && !existsSync(fileURLToPath(READER)))('真的�
     await expect(books.add(Buffer.from('%PDF-1.7 不是真的'), 'bad.pdf')).rejects.toMatchObject({ code: 'broken' })
   }, 30_000)
 
+  it('不去加载别的插件带来的画图程序：线程一关，Windows 上整个 DSH 会跟着崩', () => {
+    expect(readFileSync(fileURLToPath(READER), 'utf8')).not.toMatch(/\(\s*["'`]@napi-rs\/canvas["'`]\s*\)/)
+  })
+
   it('我们自己没弄对的，不说是文件坏了', async () => {
     // 字表的路径少了结尾的 `/`，pdf.js 不肯收：以前 Windows 上每一份都卡在这里
     expect(await readPdf(tiny(), READER, new URL('../../lib/cmaps', import.meta.url))).toEqual({ trouble: 'unread' })
     expect(await readPdf(tiny(), new URL('../../lib/no-such-reader.js', import.meta.url))).toEqual({ trouble: 'unread' })
   }, 30_000)
+
+  it('读书的进程崩了，只算这一份没读成，前面读到的还给；API Key 不给它看', async () => {
+    const script = async (name: string, code: string): Promise<URL> => { const file = join(own, name); await writeFile(file, code); return pathToFileURL(file) }
+    const crash = process.platform === 'win32' ? 'process.abort()' : "process.kill(process.pid, 'SIGKILL')"
+    expect(await readPdf(tiny(), await script('crash.mjs', `process.on('message', () => ${crash})`))).toEqual({ trouble: 'heavy' })
+    const page = { w: 1, h: 1, lines: [] }
+    const half = `process.on('message', () => { process.send({ opened: { pages: [], marks: [], labels: null, total: 9 } }); process.send({ page: ${JSON.stringify(page)} }, () => setTimeout(() => ${crash}, 200)) })`
+    expect(await readPdf(tiny(), await script('half.mjs', half))).toEqual({ pages: [page], marks: [], labels: null, total: 9, stopped: true })
+    vi.stubEnv('DEEPSEEK_API_KEY', 'fake')
+    try {
+      const seen = await readPdf(tiny(), await script('env.mjs', "process.on('message', () => process.send(Object.keys(process.env)))")) as unknown as string[]
+      expect(seen).toContain('ELECTRON_RUN_AS_NODE')
+      expect(seen).not.toContain('DEEPSEEK_API_KEY')
+    } finally { vi.unstubAllEnvs() }
+  }, 30_000)
+
+  it('内存用过了头，也只停它自己', async () => {
+    const file = join(own, 'greedy.mjs')
+    await writeFile(file, "process.on('message', () => { const all = []; for (;;) all.push(new Array(1e5).fill({}).map(() => ({ a: Math.random() }))) })")
+    expect(await readPdf(tiny(), pathToFileURL(file))).toEqual({ trouble: 'heavy' })
+  }, 60_000)
 
   /** 每页贴一张图的扫描件。图是 50×70，左上角四分之一是黑的。 */
   const scan = (pages: readonly { image: string; body: Buffer; draw?: string }[]): Buffer => {

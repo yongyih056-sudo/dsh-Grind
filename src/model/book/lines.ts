@@ -1,4 +1,5 @@
 /** 把 PDF 里零零散散的一截截字，拼成一行一行的。纯函数，不碰 PDF 本身。 */
+import { struck } from '../text.js'
 import { COLUMN_GAP, wide } from './find.js'
 import type { PageLine } from './types.js'
 
@@ -40,10 +41,24 @@ function resort(pieces: readonly Piece[]): Piece[] {
 const homeOf = (lines: readonly Line[], piece: Piece): Line | undefined => lines.findLast(({ base, pieces }) =>
   Math.abs(base - piece.base) < piece.size * 0.2 && pieces.some(({ x, w }) => Math.max(x - piece.x - piece.w, piece.x - x - w) < piece.size * 0.8))
 
+/** 一道不占宽度的斜杠。字体没说它是什么字的，读出来是个没有宽度的 6（它在字体里的编号）。 */
+const isSlash = ({ text, w, size }: Piece): boolean => /^\s*\u0338\s*$/.test(text) || (text === '6' && w < size * 0.05)
+/** LaTeX 的「≠」是先画一道斜杠，再在原地画「=」，读出来是两截，中间还可能夹个空格。拼成一个字。 */
+function joined(pieces: readonly Piece[]): Piece[] {
+  const out: Piece[] = []
+  for (const raw of pieces) {
+    const piece = { ...raw, text: struck(plainChars(raw.text)) }
+    const at = out.findLastIndex(({ text }) => !isBlank(text))
+    const text = struck(`\u0338${piece.text}`)
+    if (at >= 0 && isSlash(out[at]!) && !text.startsWith('\u0338') && Math.abs(out[at]!.x - piece.x) < piece.size * 0.3) out.splice(at, out.length - at, { ...piece, text })
+    else out.push(piece)
+  }
+  return out
+}
+
 export function linesOf(pieces: readonly Piece[], width: number, height: number): PageLine[] {
   const lines: Line[] = []
-  for (const raw of pieces) {
-    const piece = { ...raw, text: plainChars(raw.text) }
+  for (const piece of joined(pieces)) {
     if (piece.text === '') continue
     const blank = isBlank(piece.text)
     const last = lines.at(-1)

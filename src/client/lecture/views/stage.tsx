@@ -20,6 +20,7 @@ import { Icon } from '../../ui/icons.js'
 import { visibleTrial } from '../experiment/frame.js'
 import { Board } from './board.js'
 import { Controls } from './controls.js'
+import { useEfforts } from './effort.js'
 import type { ControlsProps, QuestionState } from './controls.js'
 import type { EndProps } from './hero.js'
 import { ringsOf } from './pen.js'
@@ -203,6 +204,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
   const takePen = (): void => { player.interrupt(); setPicked(null); setQuoted(null); setMissed(false); setPen(true); root.current?.focus({ preventScroll: true }) }
   /** 选中了几个字点「问这段」：和圈好了一样，等着写问题。 */
   const takeQuote = ({ circled, words }: Quoted): void => { player.interrupt(); setMissed(false); setPicked(circled ? { circled, raw: [], quoted: true } : null); setQuoted(circled ? null : words); setPen(true) }
+  const efforts = useEfforts(api, view.phase === 'interrupted' && question === 'typing')
   const finished = view.phase === 'done'
   useEffect(() => { if (finished) onFinished?.() }, [finished])
   const canAsk = ask !== null && view.active >= 0
@@ -328,7 +330,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
         onSound={toggleSound}
         // 「讲深一点」是听懂了才问的，不算没懂的地方
         onAsk={(text) => send(pen && quoted !== null ? copy.quoteAsk(quoted, text) : text, pen ? picked?.circled : undefined, !pen && text === copy.ways.at(-1)![1])}
-        lost={blank} onRedraw={still || sample ? undefined : () => askFor(copy.redrawAsk)}
+        efforts={efforts} lost={blank} onRedraw={still || sample ? undefined : () => askFor(copy.redrawAsk)}
         pen={still ? undefined : { on: pen, words: picked?.circled.words ?? quoted ?? undefined, quoted: picked ? picked.quoted === true : quoted !== null, missed, start: takePen, stop: () => { setPen(false); setPicked(null); setQuoted(null) } }}
         onMore={() => { void act(() => api.more()) }}
         onChat={onChat} handStep={sample?.handStep} shared={shared} still={still} tune={tune}

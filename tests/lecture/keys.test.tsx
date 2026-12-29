@@ -71,6 +71,25 @@ it('空格和左键管用；打字、焦点在按钮上、正在圈画时不管�
   fireEvent.keyDown(document.body, { key: ' ' })
   expect(player.pause).toHaveBeenCalledTimes(1)
 })
+it('鼠标点过按钮再按空格，是播放和暂停，不是又按一次那个按钮；用 Tab 走到按钮上才是按它', () => {
+  const { container } = render(<><Desk /><header><button type="button">顶栏</button></header><div role="dialog"><button type="button">框里</button></div></>)
+  const [inside, bar, boxed] = Array.from(container.querySelectorAll('button')) as unknown as [HTMLElement, HTMLElement, HTMLElement]
+  const own = vi.fn()
+  inside.addEventListener('keydown', own)
+  const space = (at: Element): boolean[] => (['keydown', 'keyup'] as const).map((type) => {
+    const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, key: ' ' })
+    fire(at, event)
+    return event.defaultPrevented
+  })
+  const pointAt = (at: Element) => fire(at, Object.assign(new MouseEvent('pointerdown', { bubbles: true, button: 0 }), { isPrimary: true }))
+  for (const at of [inside, bar]) { pointAt(at); expect(space(at)).toEqual([true, true]) }
+  expect([player.pause.mock.calls.length, own.mock.calls.length]).toEqual([2, 0])
+  // 弹出来的框、正在打的字，还是它们自己的
+  for (const at of [boxed, container.querySelector('input')!]) { pointAt(at); expect(space(at)).toEqual([false, false]) }
+  pointAt(inside); fireEvent.keyDown(inside, { key: 'Tab' })
+  expect(space(inside)).toEqual([false, false])
+  expect([player.pause.mock.calls.length, own.mock.calls.length]).toEqual([2, 2])
+})
 it('按住板书快进；手一挪就是在选字，不快进；按钮上不算', () => {
   const { container } = render(<Desk />)
   const at = container.querySelector('p')!

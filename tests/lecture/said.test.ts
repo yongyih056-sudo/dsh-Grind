@@ -2,6 +2,7 @@
 import katex from 'katex'
 import { describe, expect, it } from 'vitest'
 
+import { struck } from '../../src/model/text.js'
 import { bothNames, tex } from '../../src/client/ui/tex.js'
 import { cueOf } from '../../src/client/lecture/playing.js'
 import { readTex } from '../../src/model/lecture/aloud.js'
@@ -48,7 +49,7 @@ describe('以前的课：字幕把汉字式子换成记号，配音照念原话'
     '三角形的两条边相等。', '把五号格子的数取出来。', '十分简单，千万别忘。', '一加手机卖得不错。', 'CPU 和 RAM 之间有一条总线。', '这间房有 3 平方米。', '一方面快，一方面省。',
     '二十世纪九十年代的事。', '从头到尾看一遍，十分清楚。', '从一到三楼要走很久。', '二十多个人，几十条线。', '第二十五页。',
     // 英文、单位、代码、成语
-    '比如 I have a cat 这句话。', "it's a 开头的，不是 x-ray。", '车速是 60 km/h，也就是 16.7 m/s。', '跑了 300 m 远，用了 5 s。', '这是 3D 图，不是 2D。', '4K 屏比 1080p 清楚。', '如果 x == 5 就停，x += 1 再来。', '真正一步步走来。', '反正一样。', '改正一处错。', '负一定责任。', '正三角形，正五边形。', '任一方向都行。', 'e-mail 和 T-shirt。', '第 2.0 版，v2.0 也行。', 'beta 版先试用。', 'alpha 通道管透明。', 'A4 纸，mp3 文件。', 'H2O 和 CO2。', '例如 e.g. 这样。', '三个和尚没水喝。', '一百多人，两三个。', '他加了三勺糖，减了一半盐。', '五除二就做完了。', '一分为二地看。', '五号格子，七号楼。', '一是快，二是省，三是稳。', '第一步等于没走。', '答案不等于答对。', '差一点就到了。', '零度以下会结冰。', '三点钟方向。', '光速约每秒三十万公里。', '大于零的数叫正数。', '一共二十四节气。', '用 for i in range 来写。',
+    '比如 I have a cat 这句话。', "it's a 开头的，不是 x-ray。", '跑了 300 m 远，用了 5 s。', '这是 3D 图，不是 2D。', '4K 屏比 1080p 清楚。', '如果 x == 5 就停，x += 1 再来。', '真正一步步走来。', '反正一样。', '改正一处错。', '负一定责任。', '正三角形，正五边形。', '任一方向都行。', 'e-mail 和 T-shirt。', '第 2.0 版，v2.0 也行。', 'beta 版先试用。', 'alpha 通道管透明。', 'A4 纸，mp3 文件。', 'H2O 和 CO2。', '例如 e.g. 这样。', '三个和尚没水喝。', '一百多人，两三个。', '他加了三勺糖，减了一半盐。', '五除二就做完了。', '一分为二地看。', '五号格子，七号楼。', '一是快，二是省，三是稳。', '第一步等于没走。', '答案不等于答对。', '差一点就到了。', '零度以下会结冰。', '三点钟方向。', '光速约每秒三十万公里。', '大于零的数叫正数。', '一共二十四节气。', '用 for i in range 来写。',
     // 平方管到哪，听不出来：原样留着
     '根号下 x 加 1。',
     '变成 t 加 delta t 的平方。', '导数是 3x 的平方。', '用 `x = a[5]` 取出来。',
@@ -110,6 +111,58 @@ describe('标点只停顿，不念出来', () => {
   ])('%s', (said, aloud) => { expect(aloudOf(said)).toBe(aloud) })
 })
 
+describe('斜线和表情不交给语音去猜', () => {
+  it.each([
+    // 有人听到「三拾二」：斜线原样交了出去
+    ['斜率是 3/2。', '斜率是 3/2。', '斜率是 2 分之 3。'],
+    ['所以 k = 3/2，再代进去。', '所以 $k = 3/2$，再代进去。', '所以 k 等于 2 分之 3，再代进去。'],
+    ['所以 k = -3/2。', '所以 $k = -3/2$。', '所以 k 等于负 2 分之 3。'],
+    ['答案是 -3/2。', '答案是 -3/2。', '答案是负 2 分之 3。'],
+    ['1/2 + 1/3 等于多少？', '$1/2 + 1/3$ 等于多少？', '2 分之 1 + 3 分之 1 等于多少？'],
+    ['先算 $3/2 + 1$。', '先算 $3/2 + 1$。', '先算 2 分之 3 加 1。'],
+    ['先算 $2(3/2)$，再算 $(3/2)^2$。', '先算 $2(3/2)$，再算 $(3/2)^2$。', '先算 2，乘 2 分之 3，再算 2 分之 3，整体的平方。'],
+    ['这是 $x^{3/2}$，不是 $x^3/2$。', '这是 $x^{3/2}$，不是 $x^3/2$。', '这是 x 的 2 分之 3 次方，不是 x 的立方除以 2。'],
+    ['斜率是 3/2 x 前面的数。', '斜率是 3/2 x 前面的数。', '斜率是 2 分之 3 x 前面的数。'],
+    ['a/b 是多少？电流是 V/R。', 'a/b 是多少？电流是 V/R。', 'a 除以 b 是多少？电流是 V 除以 R。'],
+    ['斜率是 Δy/Δx。', '斜率是 Δy/Δx。', '斜率是 Δy 除以 Δx。'],
+    ['车速是 60 km/h，也就是 16.7 m/s。', '车速是 60 km/h，也就是 16.7 m/s。', '车速是 60 千米每小时，也就是 16.7 米每秒。'],
+    ['苹果 5 元/斤，常数是 8.31 J/K。', '苹果 5 元/斤，常数是 8.31 J/K。', '苹果 5 元每斤，常数是 8.31 J 每 K。'],
+    ['和/或都行，看第 3/5 题。', '和/或都行，看第 3/5 题。', '和，或都行，看第 3，5 题。'],
+    ['TCP/IP 协议、I/O 和 A/B 测试。', 'TCP/IP 协议、I/O 和 A/B 测试。', 'TCP IP 协议、I O 和 A B 测试。'],
+    ['2026/12/28 考试。', '2026/12/28 考试。', '2026 年 12 月 28 日考试。'],
+    ['这一步容易错😕，再看一遍。', '这一步容易错😕，再看一遍。', '这一步容易错，再看一遍。'],
+    ['⚠️ 注意，1️⃣ 先看这里。', '⚠️ 注意，1️⃣ 先看这里。', '注意，1 先看这里。'],
+    ['算 3 ➕ 2，©、♀ 照旧。', '算 3 ➕ 2，©、♀ 照旧。', '算 3 ➕ 2，©、♀ 照旧。'],
+  ])('%s', (said, text, aloud) => {
+    const lines = linesOf(said)
+    expect([lines.map((line) => line.text).join(''), lines.map((line) => line.aloud).join('')]).toEqual([text, aloud])
+  })
+  it('英文里的分数照旧，表情一样不念', () => { expect(aloudOf('The slope is 3/2. 🤔')).toBe('The slope is 3/2.') })
+  it('单独一个表情不算一句：光念它有的声音不出声，会被当成坏了', () => {
+    expect(linesOf('太棒了！👍🏻')).toEqual([{ text: '太棒了！👍🏻', aloud: '太棒了！' }])
+    expect(linesOf('是不是有点绕？（⊙﹏⊙）')).toEqual([{ text: '是不是有点绕？（⊙﹏⊙）', aloud: '是不是有点绕？' }])
+    expect(linesOf('🤔')).toEqual([])
+  })
+})
+
+describe('拆成两截的不等号', () => {
+  it('斜杠在「=」前面还是后面，都拼成一个字，不盖到前一个字上', () => {
+    for (const broken of ['都有 gNg⁻¹\u0338=N，即', '都有 gNg⁻¹\u0338 =N，即', '都有 gNg⁻¹=\u0338N，即']) {
+      expect(linesOf(broken).map(({ text }) => text).join('')).toBe('都有 gNg⁻¹≠N，即')
+      expect(linesOf(broken).map(({ aloud }) => aloud).join('')).not.toContain('\u0338')
+    }
+    expect(struck('x \u0338∈ A，B ⊂\u0338 C')).toBe('x ∉ A，B ⊄ C')
+  })
+  it('本来就是等号的，一个字都不动', () => {
+    for (const fine of ['都有 gNg⁻¹=N，即', '都有 $gNg^{-1}=N$，即', 'a ≠ b', 'x̄ = 2']) expect(struck(fine)).toBe(fine)
+    expect(linesOf('都有 $gNg^{-1}=N$，即')[0]).toEqual({ text: '都有 $gNg^{-1}=N$，即', aloud: '都有 g N g 的负 1 次方等于 N，即' })
+  })
+  it.each([['a \\not= b', 'a 不等于 b', 'a is not equal to b'], ['x \\not\\in A', 'x 不属于 A', 'x not in A'], ['H \\not\\subset G', 'H 不包含于 G', 'H not inside G'], ['a \\not< b', 'a 不小于 b', 'a is not less than b']])('%s 不能少念「不」', (formula, zh, en) => {
+    expect(readTex(formula, true)).toBe(zh)
+    expect(readTex(formula, false)).toBe(en)
+  })
+})
+
 describe('检查和补救', () => {
   it('公式写对了就过，写坏了说清哪一条', () => {
     expect(sayProblem('如果 $u = (1, 0)$，就停。', checkTex)).toBeNull()
@@ -150,4 +203,22 @@ describe('圈字的时机', () => {
     const said = '这个箭头很特别，它的坐标就是一逗号零。'
     expect(Math.abs(cueOf(mark('(1, 0)'), linesOf(said)) - said.indexOf('一逗号零'))).toBeLessThanOrEqual(5)
   })
+})
+
+describe('头上的记号', () => {
+  it.each([
+    ['样本均值 $\\bar X$ 是估计量。', '样本均值 X 拔是估计量。'],
+    ['$\\bar X^2$ 不是 $\\overline{X^2}$。', 'X 拔的平方不是 X 的平方，整体拔。'],
+    ['比例 $\\hat{p}$，参数 $\\hat\\theta_2$。', '比例 p 帽，参数 theta 帽 2。'],
+    ['记 $\\tilde\\theta$，再看 $\\dot x = 2$、$\\ddot x$。', '记 theta 波浪，再看 x 一点等于 2、x 两点。'],
+    // 导师直接打出来的
+    ['X̄ 是均值，ŷ 是预测值。', 'X 拔是均值，y 帽是预测值。'],
+    ['The mean $\\bar X$ and $\\hat p$.', 'The mean X bar and p hat.'],
+  ])('念出来：%s', (say, aloud) => { expect(aloudOf(say)).toBe(aloud) })
+
+  it.each([
+    ['线段 $\\overline{AB}$ 长 5。', '线段 A B 长 5。'],
+    ['向量 $\\vec a$。', '向量 a。'],
+    ['拼音 mā 和 ā。', '拼音 mā 和 ā。'],
+  ])('不用念的不多念：%s', (say, aloud) => { expect(aloudOf(say)).toBe(aloud) })
 })

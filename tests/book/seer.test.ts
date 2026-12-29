@@ -7,7 +7,7 @@ import { hostSeer, seenIn } from '../../src/host/book/seer.js'
 const FLASH = { provider: 'deepseek', model: 'deepseek-flash', name: 'DeepSeek-V4.1-Flash' }
 type Reply = string | { readonly code: string }
 /** 假的宿主。`replies` 是模型一次次怎么回，对象是出了岔子。 */
-function host(replies: Reply[], models: Record<string, readonly string[] | undefined> = { 'deepseek-flash': ['text', 'image'], 'deepseek-v4-pro': ['text'] }, now = 'deepseek-flash') {
+function host(replies: Reply[], models: Record<string, readonly string[] | undefined> = { 'deepseek-flash': ['text', 'image'], 'deepseek-v4-pro': ['text'] }, now = 'deepseek-flash', own?: { provider: string; model: string }) {
   const asked: Record<string, unknown>[] = []
   const services: Record<string, unknown> = {
     agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek', model: now, reasoningEffort: 'high' }) },
@@ -26,7 +26,7 @@ function host(replies: Reply[], models: Record<string, readonly string[] | undef
       }),
     },
   }
-  return { asked, services, seer: hostSeer({ get: (name: string) => services[name], logger: { debug: () => {} } } as unknown as Context) }
+  return { asked, services, seer: hostSeer({ get: (name: string) => services[name], logger: { debug: () => {} } } as unknown as Context, () => own ?? null) }
 }
 const PNG = Buffer.from('a page')
 const page = { no: 3, of: 12, name: '期末.pdf' }
@@ -41,6 +41,11 @@ describe('请谁认', () => {
     const { chosen, others } = await host([], undefined, 'deepseek-v4-pro').seer.choices()
     expect(chosen).toMatchObject({ model: 'deepseek-v4-pro', sees: false })
     expect(others.map(({ model }) => model)).toEqual(['deepseek-flash', 'eye-1'])
+  })
+
+  it('单独给 DSH-Grind 选过的，先用那一个', async () => {
+    const { chosen } = await host([], undefined, 'deepseek-v4-pro', { provider: 'deepseek', model: 'deepseek-flash' }).seer.choices()
+    expect(chosen).toEqual({ ...FLASH, sees: true })
   })
 
   it('他自己接的模型没写明看不看得了图：让他试；没有模型服务就是没有', async () => {
@@ -84,6 +89,11 @@ describe('认一页', () => {
     const still = host([{ code: 'RATE_LIMIT' }, { code: 'RATE_LIMIT' }, { code: 'RATE_LIMIT' }])
     await expect(wait(still.seer.read(FLASH, PNG, page, never))).rejects.toMatchObject({ code: 'busy' })
     expect(still.asked).toHaveLength(3)
+    expect(still.asked.map(({ reasoningEffort }) => reasoningEffort)).toEqual(['off', 'off', 'off'])
+    // 有的服务不许关掉思考，关了就报错：再试时换成最低的那一档
+    const strict = host([{ code: 'INVALID_REQUEST' }, 'turn: 0\n热学'])
+    expect((await wait(strict.seer.read(FLASH, PNG, page, never))).lines).toEqual(['热学'])
+    expect(strict.asked.map(({ reasoningEffort }) => reasoningEffort)).toEqual(['off', 'high'])
     expect(await host([{ code: 'CONTENT_REFUSED' }]).seer.read(FLASH, PNG, page, never)).toEqual({ turn: 0, lines: [] })
   })
 

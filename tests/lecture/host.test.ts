@@ -81,6 +81,12 @@ describe('宿主端', () => {
     await expect(teach(second)).rejects.toThrow(/buoyancy/)
     expect(await teach(second)).toMatchObject({ ok: true })
   })
+  it('导师照抄教材带进来的、拆成两截的「≠」，话里和板书上都拼回一个字', async () => {
+    const { call, teach, store } = await host()
+    await call('/start', { ...start, topic: '正规子群' })
+    expect(await teach({ kind: 'lesson', title: '正规子群', steps: [{ say: '这时 gNg⁻¹\u0338=N。', do: { type: 'write', id: 'w', text: 'gNg⁻¹\u0338=N' } }] })).toMatchObject({ ok: true })
+    expect(store.need('sess-1').segments[0]?.steps[0]).toMatchObject({ say: '这时 gNg⁻¹≠N。', do: { text: 'gNg⁻¹≠N' } })
+  })
   it('梯度下降的小球放在谷底不动：手上没课听先照讲，还有得听才提醒一次；话里说明了、后来动起来了都不提', async () => {
     const { call, teach, store } = await host()
     await call('/start', { ...start, topic: '学习率' })

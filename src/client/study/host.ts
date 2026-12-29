@@ -7,7 +7,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 
 import type { HostSessionSummary, HostUiSessionService } from '../host-types.js'
-import { post } from '../request.js'
+import { ApiError, post } from '../request.js'
 import { NoWorkspaceError } from './state.js'
 import type { StudyHost } from './state.js'
 
@@ -23,6 +23,8 @@ export interface HostSessions {
   /** 拿住一个对话并把它连上，不改宿主正开着的那个。用完 `release`。 */
   retain?(sessionId: string, options: { readonly source: string; readonly facets: { readonly conversation: true } }): SessionHold
   binding?(sessionId: string): unknown
+  /** 重新读一遍对话列表。 */
+  refresh?(): Promise<unknown>
 }
 
 // 这两个服务没有公开的浏览器端类型；`sessions` 在宿主端还有一个同名但不同的服务，所以不写进全局类型
@@ -89,8 +91,11 @@ export function createStudyHost(ctx: Context, showPanel: () => void): StudyHost 
       const current = hostSession()
       const workspace = items.find(({ sessionIds }) => current !== undefined && sessionIds.includes(current)) ?? items[0]
       if (!workspace) throw new NoWorkspaceError('open a workspace first')
-      // 课有自己的对话，左栏里不出现。这一版宿主给不了，才退回到新建一个普通对话
-      const own = await post<{ sessionId?: string }>('/room', { workspaceId: workspace.workspaceId }, 'study').catch(() => undefined)
+      // 课有自己的对话，左栏里不出现。这一版宿主给不了，才退回到新建一个普通对话。选的模型用不了时不退，那样会悄悄换成 DSH 的
+      const own = await post<{ sessionId?: string }>('/room', { workspaceId: workspace.workspaceId }, 'study').catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 'model-gone') throw error
+        return undefined
+      })
       if (own?.sessionId) { await listed(own.sessionId); return own.sessionId }
       // 宿主自己的「新对话」（`openWorkspace`）会先找现成的空白对话来用，所以直接建
       const service = sessions()
@@ -119,4 +124,32 @@ export function openableSessions(ctx: Context): Snapshot<string> & { has(session
       return `${sessions?.phase ?? ''}|${Object.keys(sessions?.byId ?? {}).length}|${workspaceList(ctx)?.getSnapshot().archivedSessionIds.length ?? 0}`
     },
   }
+}
+
+const RELIST_TIMES = 3
+const RELIST_WAIT_MS = 1500
+
+/**
+ * 插件更新时，旧插件建的对话会被宿主从列表里撤掉（`api-session/removed`），对话和课其实都还在，主页却当它没了。
+ * 有课找不到对话，就请宿主把列表重读一遍。读过几次还没有的才算真没了，不再问。
+ */
+export function relistLost(ctx: Context, study: { ids(): readonly string[]; watch(listener: () => void): () => void }): () => void {
+  const gone = new Set<string>()
+  let tries = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const look = (): void => {
+    const list = sessionList(ctx)?.getSnapshot()
+    if (timer || list?.phase !== 'ready') return
+    const lost = study.ids().filter((id) => !list.byId[id] && !gone.has(id))
+    if (lost.length === 0) { tries = 0; return }
+    if (tries === RELIST_TIMES) { for (const id of lost) gone.add(id); tries = 0; return }
+    timer = setTimeout(() => {
+      tries += 1
+      const again = (): void => { if (timer) { timer = undefined; look() } }
+      Promise.resolve((ctx.get('sessions') as unknown as HostSessions | undefined)?.refresh?.()).then(again, again)
+    }, tries === 0 ? 0 : RELIST_WAIT_MS)
+  }
+  const stops = [study.watch(look), sessionList(ctx)?.subscribe(look)]
+  look()
+  return () => { for (const stop of stops) stop?.(); clearTimeout(timer); timer = undefined }
 }

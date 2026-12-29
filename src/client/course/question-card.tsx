@@ -13,6 +13,18 @@ import { useCourseText } from './text.js'
  * 解析里拿 A、B、C 指选项时，接在解析下面。以前出的题，字母对不上现在的顺序了：照实说一句，免得以为自己看错了。
  * 对得上、可选项没摆在旁边的（小测结果、错题、小抄），把几个选项连字母一起列出来。
  */
+/** 交完以后，一题的两行答案：先说你选的，再说对的。前面都写着字，不能只靠颜色分。 */
+export function Answers({ of }: { readonly of: QuizItem }): ReactNode {
+  const copy = useCourseText()
+  const chose = typeof of.chosen === 'number' ? of.options[of.chosen] : undefined
+  return (
+    <>
+      {of.chosen !== of.right && (chose === undefined ? <p className="dt2-muted">{copy.unsure}</p> : <p className="dt2-cq-answer" data-mark="wrong"><small>{copy.youChose}</small><Line text={chose} /></p>)}
+      <p className="dt2-cq-answer" data-mark="right"><small>{copy.answerIs}</small><b><Line text={of.options[of.right ?? 0] ?? ''} /></b></p>
+    </>
+  )
+}
+
 export function Astray({ of }: { readonly of: Pick<QuizItem, 'astray' | 'why'> & { readonly options?: readonly string[] | undefined } }): ReactNode {
   const copy = useCourseText()
   if (of.astray) return <p className="dt2-muted dt2-astray" data-dt2-astray="">{copy.astray}</p>

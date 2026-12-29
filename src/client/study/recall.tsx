@@ -10,6 +10,7 @@ import { BOARD_STYLES } from '../lecture/styles.js'
 import { STYLES } from '../styles.js'
 import { useLocale } from '../text.js'
 import { Cover } from '../ui/cover.js'
+import { Backdrop } from '../ui/glass.js'
 import { Icon } from '../ui/icons.js'
 import { TutorFigure } from '../ui/tutor.js'
 import { Trail } from './bar.js'
@@ -103,7 +104,7 @@ export function RecallPage({ openable }: { readonly openable: Openable }): React
   }
   return (
     <div className="dt2-home dt2-recall-page" data-dt2-root="recall">
-      <Style css={STYLES + BOARD_STYLES + STUDY_STYLES + COURSE_STYLES} />
+      <Backdrop /><Style css={STYLES + BOARD_STYLES + STUDY_STYLES + COURSE_STYLES} />
       <header className="dt2-bar" data-window-drag="">
         <Trail levels={[{ at: 'home', label: copy.home, go: goHome }]} title={copy.recall} />
       </header>

@@ -246,6 +246,26 @@ describe('书页在白板上', () => {
     expect($(box, '[data-dt2-wb-act="whole-page"]').getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('正讲着的那一处涂亮，讲到下一处就挪过去；还没划时亮着翻开的那一句；插图按位置标，旁边写字', async () => {
+    provideSheet(BOOK.id, 7, { page: PAGES[6]!, src: null })
+    const box = await card(['刚倒出来的咖啡', '所以凉得最快'])
+    expect(box.querySelectorAll('.dt2-wb-hl')).toHaveLength(2)
+    expect(box.querySelectorAll('.dt2-wb-lit')).toHaveLength(1)
+    const one = segment([])
+    const steps = [{ say: '翻到这一页。', do: { type: 'page', id: 'sheet', book: BOOK.id, page: 7, focus: '所以凉得最快', label: '' } }, { say: '看这里。', do: { type: 'mark', target: 'sheet', snippet: '最陡的一段', style: 'highlight', note: '凉得最快', area: { x: 20, y: 50, w: 90, h: 10 } } }]
+    const show = async (step: number) => {
+      const player = new LecturePlayer()
+      player.load([{ ...one, steps } as unknown as Segment], { segmentId: 's1', step } as never)
+      const [item] = foldBoard(player.getView().beats).flatMap((group) => group.items) as [Extract<Item, { kind: 'page' }>]
+      return render(<div data-at="s1:0"><PageCard item={item} player={player} width={500} /></div>)
+    }
+    expect((await show(0)).querySelectorAll('.dt2-wb-lit')).toHaveLength(1)
+    const marked = await show(1)
+    expect(marked.querySelector('.dt2-wb-page-note')?.textContent).toBe('凉得最快')
+    const lit = marked.querySelector('.dt2-wb-lit > rect')!
+    expect([Number(lit.getAttribute('x')), Number(lit.getAttribute('width'))]).toEqual([97, 406])
+  })
+
   it('不知道字印在哪的页：摆整页，不划错地方，把那句话写在纸的上面；圈住了也说不出是哪几个字', async () => {
     provideSheet(BOOK.id, 7, { page: { ...PAGES[6]!, lines: PAGES[6]!.lines.map((line) => ({ ...line, loose: true as const })) }, src: null })
     const box = await card(['所以凉得最快', '书上没有的话'])

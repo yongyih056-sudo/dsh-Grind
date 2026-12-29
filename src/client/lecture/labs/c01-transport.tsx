@@ -5,8 +5,8 @@ import { Keycap,Pointer,navy,line,tint } from './c01-ink.js'
 
 export function Window({p,t,zh,compact}:SceneProps) {
   const w=compact?400:640,h=compact?400:320
-  const {v,frames,ack,i,f}=tcpEvent(p,t,zh),prev=frames[i-1],next=frames[i+1]
-  const end=Math.min(8,v.base+p.window!),top=compact?104:86,bot=compact?231:186
+  const {v,frames,ack,i,f,slots,last:end}=tcpEvent(p,t,zh),prev=frames[i-1],next=frames[i+1]
+  const top=compact?104:86,bot=compact?231:186
   const dx=(w-30)/8,X=(id:number)=>15+dx*(id-.5),left=(id:number)=>15+id*dx
   const before=prev?prev.base:v.base,old=1+before*p.bytes!,hole=v.drop&&!v.stored.includes(p.loss!)
   const sent=(zh?'已发 ':'Sent ')+v.next+' / 8'
@@ -36,7 +36,7 @@ export function Window({p,t,zh,compact}:SceneProps) {
     return zh?'已连续收到 '+v.base+' 段':'Contiguous segments   '+v.base
   }
   const desc=(zh?'窗口上限 ':'Up to ')+p.window+(zh?' 段':' seg.')+'  ·  '+p.bytes+' B'+(zh?'/段':' each')
-  const retry=v.retry?(zh?'补发第 '+v.retry+' 段':'Resent seg. '+v.retry):(zh?'补发 —':'Resent —')
+  const retry=v.retry?(zh?'补发第 '+v.retry+' 段':'Resent seg. '+v.retry):(zh?'可新发 '+slots+' 段':'New slots  '+slots)
   const repeated=zh?'连续重复 ACK '+v.dup+' 次':'Duplicate ACKs × '+v.dup
   const flight=(id:number,acknowledge:boolean,drop:boolean,f=1)=>{
     const y0=acknowledge?bot-23:top+30,y1=acknowledge?top+30:drop?(top+bot)/2:bot-23
@@ -81,7 +81,7 @@ export function Window({p,t,zh,compact}:SceneProps) {
       tone={hole?warm:navy} id="gap"/>
     <Label x={w*.30} y={h-12} width={w*.56} text={repeated} size={16} tone={muted} id="dup"/>
     <Label x={w*.784} y={h-12} width={w*.39} text={retry} strong={retried} size={16}
-      tone={v.retry?warm:muted} id="retry"/>
+      tone={v.retry?warm:slots?teal:muted} id={v.retry?'retry':'slots'}/>
   </g>
 }
 export function Reno({p,t,zh,compact,counterpart}:SceneProps) {
