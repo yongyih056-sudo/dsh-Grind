@@ -101,6 +101,8 @@ function readArgs(raw: unknown, forgive: boolean): TeachArgs {
 /** 一门课里每一节各有一块白板：由课程说这一段写到哪块上、写完接着做什么。 */
 export interface TeachRoute {
   has(sessionId: string): boolean
+  /** 这门课已经确认、可以上白板了。没给就按可以处理。 */
+  ready?(sessionId: string): boolean
   /** 没说是哪一节，就是正开着的那一节。那一节还没开始上就报错。 */
   keyOf(sessionId: string, lesson: string | undefined, kind?: 'answer' | 'lesson'): string
   hint(sessionId: string): string
@@ -258,6 +260,12 @@ export function createRegistry(
   const lectures = new WeakMap<ScopeKey, string>()
   const refresh = (agent: Agent): void => { const id = String(agent.id); if (store.has(id) || course?.has(id)) lectures.set(agent, id); else lectures.delete(agent) }
   const teaching = (scope: ScopeKey): boolean => { const id = lectures.get(scope); return id !== undefined && isActive(id) }
+  // 课程还在摸底/排课时，白板工具用不上；等学习者确认路线后再出现，省掉每轮的工具定义。
+  const teachable = (scope: ScopeKey): boolean => {
+    const id = lectures.get(scope)
+    if (id === undefined || !isActive(id)) return false
+    return course?.has(id) !== true || course.ready?.(id) !== false
+  }
   ctx.on('agent/created', ({ agent }) => { refresh(agent); return undefined })
   ctx.on('domain/changed', ({ domain, table, key }) => {
     if (!(domain === 'wblecture' && table === 'lectures') && !(domain === 'dtcourse' && table === 'courses')) return
@@ -266,7 +274,7 @@ export function createRegistry(
   })
   for (const agent of ctx.get('agents')?.list() ?? []) refresh(agent)
 
-  const linked = (agent: Agent | undefined): boolean => agent !== undefined && teaching(agent)
+  const linked = (agent: Agent | undefined): boolean => agent !== undefined && teachable(agent)
   const teach = createTeachTool(store, linked, course, pictures, efforts)
   const find = pictures && createPictureTool(pictures, linked)
   /** 这个会话正开着的那块白板。一门课里还没打开哪一节，就没有。 */
@@ -275,6 +283,6 @@ export function createRegistry(
   /** 学习者刚讲完、等着导师听的时候，才给听讲的工具。 */
   const telling = (scope: ScopeKey): boolean => { const board = boardOf(lectures.get(scope) ?? ''); const view = board === undefined ? undefined : store.view(board); return view !== undefined && openRetell(view.lecture) !== undefined }
   // 学习者把网上找图关掉了，导师就看不到找图的工具
-  const getAll = (scope?: ScopeKey): ToolDefinition[] => (scope === undefined || teaching(scope) ? [teach, ...(find && pictures.on ? [find] : []), ...(scope !== undefined && telling(scope) ? [listen] : [])] : [])
+  const getAll = (scope?: ScopeKey): ToolDefinition[] => (scope === undefined || teachable(scope) ? [teach, ...(find && pictures.on ? [find] : []), ...(scope !== undefined && telling(scope) ? [listen] : [])] : [])
   return { getAll, get: (name, scope) => getAll(scope).find((tool) => tool.name === name) }
 }

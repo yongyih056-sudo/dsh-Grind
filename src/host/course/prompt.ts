@@ -1,20 +1,49 @@
-/** 只在有课程的会话里加课程协议、讲课协议和当前进度。两份协议一直都给，免得每换一步开头就变，前面的缓存全作废。 */
+/** 只在有课程的会话里加课程协议、讲课协议和当前进度。协议按阶段给：摸底/排课不背整份讲课协议，确认路线后才给。 */
 import type { SystemPrompt } from '@deepseek-ai/dsh-system-prompt'
 
 import { courseHint, courseSummary } from '../../model/course/guide.js'
 import { leftBy } from '../../model/course/carry.js'
 import type { Settled } from '../../model/course/guide.js'
-import { isAgain, lessonKey, localDay, splitKey } from '../../model/course/types.js'
-import type { CourseView } from '../../model/course/types.js'
+import { isAgain, isNewcomer, lessonKey, localDay, splitKey } from '../../model/course/types.js'
+import type { Course, CourseView } from '../../model/course/types.js'
 import { lastWordOpen, progressOf, waitingHint } from '../../model/lecture/guide.js'
 import { bestOf } from '../../model/lecture/tellings.js'
 import type { LectureView } from '../../model/lecture/types.js'
 import { BOOK_PROTOCOL, EXAM_PROTOCOL, PAPER_PROTOCOL, WEB_PROTOCOL } from '../book/protocol.js'
 import { demosFor } from '../lecture/demos.js'
-import { LECTURE_PROTOCOL } from '../lecture/protocol.js'
+import { LECTURE_PROTOCOL, LESSON_KINDS_PROTOCOL } from '../lecture/protocol.js'
 import type { LectureStore } from '../lecture/store.js'
 import { COURSE_PROTOCOL } from './protocol.js'
+import { COURSE_PROTOCOL_INTAKE, COURSE_PROTOCOL_PLANNING } from './protocol-split.js'
 import type { CourseStore } from './store.js'
+
+type ProtocolCourse = Pick<Course, 'confirmedAt' | 'plan' | 'books' | 'exam' | 'basics' | 'rounds' | 'intakeSkippedAt' | 'textbooks' | 'kind' | 'locale' | 'topic'>
+
+/** 还在摸底/排课，还是已经确认路线开始上课。 */
+function planningLike(course: ProtocolCourse): boolean {
+  if (course.confirmedAt !== undefined) return false
+  if (course.plan !== undefined) return true
+  if (course.rounds.some(({ answers }) => answers === undefined)) return false
+  if (course.exam) return course.exam.picked !== undefined && course.exam.topics !== undefined && course.basics !== undefined
+  if (course.textbooks && !['skip', 'use'].includes(course.textbooks.step)) return false
+  return course.basics !== undefined && (course.rounds.length > 0 || course.intakeSkippedAt !== undefined || isNewcomer(course))
+}
+
+/** 这一阶段该给导师看的协议。书/卷子/论文/网课的附加协议仍按带了什么给。 */
+export function courseProtocols(course: ProtocolCourse): string[] {
+  const { books = [], exam, confirmedAt } = course
+  const teaching = confirmedAt !== undefined
+  const planning = !teaching && planningLike(course)
+  return [
+    teaching ? COURSE_PROTOCOL : planning ? COURSE_PROTOCOL_PLANNING : COURSE_PROTOCOL_INTAKE,
+    ...(planning ? [LESSON_KINDS_PROTOCOL] : []),
+    ...(books.some(({ article, kind }) => !article && kind !== 'web') ? [BOOK_PROTOCOL] : []),
+    ...(books.some(({ kind }) => kind === 'web') ? [WEB_PROTOCOL] : []),
+    ...(books.some(({ article }) => article) ? [PAPER_PROTOCOL] : []),
+    ...(exam ? [EXAM_PROTOCOL] : []),
+    ...(teaching ? [LECTURE_PROTOCOL] : []),
+  ]
+}
 
 /** 每一段都写好了，学习者也没在等：没有欠着的回应，没举着手。 */
 function readyFor(lecture: LectureView): boolean { const { complete, owed } = progressOf(lecture); return complete && !owed && waitingHint(lecture) === undefined }
@@ -81,8 +110,8 @@ export function registerCoursePrompt(
     text: (assembly) => {
       const id = idOf(assembly)
       if (id === undefined) return ''
-      const { books = [], exam } = store.record(id) ?? {}
-      return [COURSE_PROTOCOL, ...(books.some(({ article, kind }) => !article && kind !== 'web') ? [BOOK_PROTOCOL] : []), ...(books.some(({ kind }) => kind === 'web') ? [WEB_PROTOCOL] : []), ...(books.some(({ article }) => article) ? [PAPER_PROTOCOL] : []), ...(exam ? [EXAM_PROTOCOL] : []), LECTURE_PROTOCOL].join('\n\n')
+      const record = store.record(id)
+      return record ? courseProtocols(record).join('\n\n') : ''
     },
   })
   const disposeContext = systemPrompt.context({

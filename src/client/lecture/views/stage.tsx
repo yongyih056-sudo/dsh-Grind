@@ -33,6 +33,7 @@ import { useRetell } from './retell-state.js'
 import { VoicePick } from './voices.js'
 import { Preparing } from './waiting.js'
 import { Hero, Opening } from '../../ui/hero.js'
+import { visibleInterval } from '../../visibility.js'
 
 interface Prefill { readonly topic: string; readonly background: string }
 
@@ -180,8 +181,7 @@ export function Stage({ api, signal, prefill, onStarted, onReview, onHome, start
   // 推送是主要途径，轮询只兜底：导师在忙时 3 秒一次，平时 15 秒一次
   useEffect(() => {
     if (!reply?.view) return undefined
-    const timer = setInterval(refresh, running ? 3000 : 15_000)
-    return () => clearInterval(timer)
+    return visibleInterval(refresh, running ? 3000 : 15_000)
   }, [refresh, running, reply?.view === null])
 
   const lecture = reply?.view

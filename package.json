@@ -1,7 +1,7 @@
 {
   "name": "dsh-grind",
   "packageManager": "pnpm@11.7.0",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
   "repository": {
     "type": "git",
@@ -116,7 +116,9 @@
     "test:jsdom": "vitest run --project jsdom",
     "test:properties": "vitest run tests/property",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && node tools/ci/check-release.mjs && node tools/ci/check-community.mjs",
-    "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs"
+    "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs && node tools/bench/tokens.mjs",
+    "bench:tokens": "pnpm build && node tools/bench/tokens.mjs",
+    "bench:offers": "pnpm build && node tools/bench/offers.mjs"
   },
   "dependencies": {
     "katex": "0.19.4",

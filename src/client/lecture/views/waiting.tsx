@@ -6,12 +6,13 @@ import { Hero } from '../../ui/hero.js'
 import { Icon } from '../../ui/icons.js'
 import { Line } from '../../ui/words.js'
 import { useText } from '../text.js'
+import { visibleInterval } from '../../visibility.js'
 
 /** 等了多久。头几秒不说；隔了很久再回来看，这个数也没有意义了。 */
 export function Waited({ since }: { readonly since: number }): ReactNode {
   const copy = useText()
   const [now, setNow] = useState(Date.now)
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer) }, [])
+  useEffect(() => visibleInterval(() => setNow(Date.now()), 1000), [])
   const seconds = Math.max(0, Math.floor((now - since) / 1000))
   return seconds >= 5 && seconds < 1800 ? <span className="dt2-wb-waited">{copy.waited(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`)}</span> : null
 }

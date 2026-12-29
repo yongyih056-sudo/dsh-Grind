@@ -62,6 +62,7 @@ jobs:
         run: |
           node tools/bench/numbers.mjs
           node tools/bench/state.mjs
+          node tools/bench/tokens.mjs
       - name: Build and inspect the installable package
         if: runner.os == 'Linux'
         shell: bash

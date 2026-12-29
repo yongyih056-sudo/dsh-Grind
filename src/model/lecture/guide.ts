@@ -129,10 +129,10 @@ export function nextHint(view: LectureView): string {
   // 回应没回应过由程序记着，不让模型猜：猜的时候它会把同一个回答讲两遍
   if (owed && (owed.repairFor ?? view.lecture.mends) && markOf(owed)) return `The learner chose a wrong option in ${owed.id}, on a point they had got wrong before. Your prepared reply was not said; they see which option is right and are waiting for you. Send one kind "answer" with 2 to 5 steps now that deals with this point on purpose (section 3 of the course protocol says how).${pendingLine(view)} Then follow "next".`
   if (owed) return `Respond to what the learner wrote as their answer to ${owed.id} now: one kind "answer" with 1 to 3 steps. They are waiting for it.${pendingLine(view)} Then follow "next".`
-  if (complete) return 'Stop now. Every lesson part is ready and the learner\'s answers have been responded to. Send nothing more, and do not repeat the lesson in chat.'
+  if (complete) return 'Stop now. Every part is ready and their answers have been responded to. Send nothing more; do not repeat the lesson in chat.'
   if (!current && ahead.length === 0) return 'Call whiteboard_teach now with the first lesson part. Work out its "card" first, then write the part from it.'
-  if (!enough(view)) return 'Call whiteboard_teach again now with the next lesson part, so it is ready before the learner gets there.'
-  return 'Stop now. You will be asked for the next part when the learner gets close.'
+  if (!enough(view)) return 'Call whiteboard_teach again now with the next lesson part, so it is ready before they get there.'
+  return 'Stop now. You will be asked for the next part when they get close.'
 }
 
 /** 备好的快听完了，该叫导师接着准备。给的是现在备到第几段，同一段后面只叫一次；不用叫就是 undefined。 */
@@ -304,13 +304,32 @@ export function stateSummary(view: LectureView, next = nextHint(view), shortHint
     }
   }
   const arrowsOf = (id: string): string => planes.get(id)?.arrows.map(({ name, x, y }) => `${name} (${num(x)}, ${num(y)})`).join(', ') || 'no arrows'
-  const board = actions.flatMap((action) => ('id' in action ? [`${action.id} (${action.type}${action.type === 'physics' ? `: ${labStatus(action)}` : live.has(action.id) ? `: ${factsOf(live.get(action.id)!)}` : action.type === 'plane' ? `: ${arrowsOf(action.id)}` : action.type === 'page' ? `: sheet ${action.page} of ${action.book}, shown as ${JSON.stringify(action.label ?? '')}` : action.type === 'exam' ? `: question ${action.q}, shown as ${JSON.stringify(action.label ?? '')}` : action.type === 'clip' ? `: ${clipName(action)}, shown as ${JSON.stringify(action.label ?? '')}` : ''}${crossed.has(action.id) ? ', crossed out as wrong' : ''})`] : []))
+  const entries = actions.flatMap((action) => {
+    if (!('id' in action)) return []
+    const extra = action.type === 'physics' ? `: ${labStatus(action)}` : live.has(action.id) ? `: ${factsOf(live.get(action.id)!)}` : action.type === 'plane' ? `: ${arrowsOf(action.id)}` : action.type === 'page' ? `: sheet ${action.page} of ${action.book}, shown as ${JSON.stringify(action.label ?? '')}` : action.type === 'exam' ? `: question ${action.q}, shown as ${JSON.stringify(action.label ?? '')}` : action.type === 'clip' ? `: ${clipName(action)}, shown as ${JSON.stringify(action.label ?? '')}` : ''
+    return [{ id: action.id, type: action.type, extra, crossed: crossed.has(action.id) }]
+  })
+  // 板书上常有一长串同类的字：只有一条时照旧写 `id (type)`，多了就按类型收成一行，省掉重复的 `(write)`。
+  const writes = entries.filter(({ type, extra, crossed: out }) => type === 'write' && extra === '' && !out)
+  const grouped = writes.length > 1
+  const board: string[] = []
+  let listedWrites = false
+  for (const { id, type, extra, crossed: out } of entries) {
+    if (grouped && type === 'write' && extra === '' && !out) {
+      if (!listedWrites) {
+        board.push(`write: ${writes.map(({ id }) => id).join(', ')}`)
+        listedWrites = true
+      }
+      continue
+    }
+    board.push(`${id} (${type}${extra}${out ? ', crossed out as wrong' : ''})`)
+  }
   const lines = [
     '[Whiteboard Lecture State]',
     `Topic: ${lecture.topic}`,
     ...(hint && !labs.size ? [`For this topic, use the working physics model "${hint}" only if it makes the crucial step easier to see. A standard board action may suffice.`] : []),
     `Learner background: ${lecture.background ?? 'not given'}`,
-    `Speak and write in: ${lecture.locale === 'zh' ? 'Simplified Chinese' : 'English'}`,
+    `Language: ${lecture.locale === 'zh' ? 'Simplified Chinese' : 'English'}`,
     ...cardLines(view, reached),
     ...segments.map((s) => {
       const status = s.dropped ? 'dropped' : s.instant ? 'your prepared reply, already said' : s === current ? 'in progress' : s.kind === 'answer' ? (s.correction ? 'correction' : 'answer') : s.seq < (current?.seq ?? 0) ? 'taught' : 'ready, not taught yet'

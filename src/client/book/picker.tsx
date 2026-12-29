@@ -11,6 +11,7 @@ import { countParts, showcase } from '../../model/book/article.js'
 import { pageName, shortName, within } from '../../model/book/types.js'
 import type { Book, Chapter, PaperRole } from '../../model/book/types.js'
 import { useLocale } from '../text.js'
+import { visibleInterval } from '../visibility.js'
 import { Icon } from '../ui/icons.js'
 import { Clip } from './clip.js'
 import { ScanAsk, ScanBar } from './scan.js'
@@ -123,8 +124,7 @@ function PaperCard({ paper, lax, last, lead, textbook }: { readonly textbook: bo
   const indexing = book?.index?.state === 'reading'
   useEffect(() => {
     if (!indexing) return undefined
-    const timer = setInterval(() => { void bookProgress(key) }, 900)
-    return () => clearInterval(timer)
+    return visibleInterval(() => { void bookProgress(key) }, 900)
   }, [key, indexing])
   const count = pagesIn(paper)
   const firstPick = book?.index?.picks?.[0]?.[0]

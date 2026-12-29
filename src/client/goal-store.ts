@@ -6,13 +6,14 @@
  *   返回后补读一次。
  * - 要求刷新时已经有读取在跑，它可能早于刚发生的变化，所以等它返回后再读一次。
  * - 一个读取在跑期间，不管来了几次写操作和刷新，都只补读一次。
- * - 会话投影更新时刷新。仅在有订阅者时轮询（10 秒一次，只作兜底：rc.5 实跑确认投影推送能到，出题到白板显示约 34 毫秒）。
+ * - 会话投影更新时刷新。仅在有订阅者时轮询（10 秒一次，只作兜底；页面隐藏时暂停，恢复可见时立刻补读一次。rc.5 实跑确认投影推送能到，出题到白板显示约 34 毫秒）。
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
 import type { GoalView } from '../model/derive.js'
 import type { UseBoardProjection } from './host-types.js'
 import { request } from './request.js'
+import { visibleInterval } from './visibility.js'
 
 const POLL_MS = 10000
 /** 最后一个订阅者离开后，槽位再留这么久；期间有人回来就继续用。 */
@@ -36,7 +37,7 @@ const EMPTY_SNAPSHOT: SessionGoalSnapshot = { view: null, tutorRunning: true, lo
 interface SessionSlot {
   snapshot: SessionGoalSnapshot
   readonly listeners: Set<() => void>
-  timer: ReturnType<typeof setInterval> | null
+  stop: (() => void) | null
   evict: ReturnType<typeof setTimeout> | null
   /** 有没有读取在跑，包括它后面的补读。 */
   reading: boolean
@@ -56,7 +57,7 @@ function getSlot(sessionId: string): SessionSlot {
     slot = {
       snapshot: { ...EMPTY_SNAPSHOT, loading: true },
       listeners: new Set(),
-      timer: null,
+      stop: null,
       evict: null,
       reading: false,
       outdated: false,
@@ -125,7 +126,7 @@ async function readUntilSettled(sessionId: string, slot: SessionSlot): Promise<v
     }
   } while (slot.readAgain)
   slot.reading = false
-  if (slot.listeners.size === 0 && slot.timer === null) scheduleEvict(sessionId, slot)
+  if (slot.listeners.size === 0 && slot.stop === null) scheduleEvict(sessionId, slot)
 }
 
 /** 没有读取在跑就发一个。轮询和首次订阅用，不要求比在跑的那个更新。 */
@@ -154,15 +155,15 @@ function subscribeSession(sessionId: string | undefined, listener: () => void): 
   const slot = getSlot(sessionId)
   if (slot.evict !== null) { clearTimeout(slot.evict); slot.evict = null }
   slot.listeners.add(listener)
-  if (slot.timer === null) {
+  if (slot.stop === null) {
     ensureRead(sessionId, slot)
-    slot.timer = setInterval(() => ensureRead(sessionId, slot), POLL_MS)
+    slot.stop = visibleInterval(() => ensureRead(sessionId, slot), POLL_MS)
   }
   return () => {
     slot.listeners.delete(listener)
-    if (slot.listeners.size === 0 && slot.timer !== null) {
-      clearInterval(slot.timer)
-      slot.timer = null
+    if (slot.listeners.size === 0 && slot.stop !== null) {
+      slot.stop()
+      slot.stop = null
     }
     if (slot.listeners.size === 0) scheduleEvict(sessionId, slot)
   }
@@ -190,8 +191,6 @@ export function useBoardSignal(sessionId: string, useProjection?: UseBoardProjec
 
 /** 测试用：清空客户端缓存与定时器。 */
 export function resetClientStoreForTests(): void {
-  for (const slot of slots.values()) {
-    if (slot.timer !== null) clearInterval(slot.timer)
-  }
+  for (const slot of slots.values()) slot.stop?.()
   slots.clear()
 }

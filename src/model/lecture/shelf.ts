@@ -116,7 +116,48 @@ export function allowedOffer(model: string, { title, en, ask, points = [], topic
   return !!modelOf(model) && !aboutTerms(terms[0] ?? '') && applicable(model, text, [text, normalizeTopic(topic), normalizeTopic(unit)].join(' '), observations.length > 0)
 }
 
-export function offersFor(lesson: ShelfLesson): Offer[] {
+/** 缓存上限：提示词构建反复问同一节，留最近用过的这些节就够了。 */
+export const OFFER_CACHE_LIMIT = 200
+
+export interface OfferCacheStats {
+  readonly size: number
+  readonly hits: number
+  readonly misses: number
+  readonly evictions: number
+  readonly limit: number
+}
+
+const cache = new Map<string, readonly Offer[]>()
+let cacheHits = 0
+let cacheMisses = 0
+let cacheEvictions = 0
+
+/**
+ * 把全部输入编码成一个不会互相撞上的键。
+ * 用数组 + JSON 而不是拼接分隔符：字符串里出现分隔符也不会串。
+ * undefined 记成 null，空串、空数组、0 各自保留，所以 `en: undefined` 与 `en: ''` 不会命中同一条。
+ */
+function cacheKey(lesson: ShelfLesson): string {
+  const { title, en, ask, points, topic, unit, now, selected, segment } = lesson
+  return JSON.stringify([
+    title,
+    en === undefined ? null : en,
+    ask === undefined ? null : ask,
+    points === undefined ? null : points,
+    topic === undefined ? null : topic,
+    unit === undefined ? null : unit,
+    now === undefined ? null : now,
+    selected === undefined ? null : ['n', String(selected)],
+    segment === undefined ? null : segment,
+  ])
+}
+
+/** 缓存里存冻结的条目，交给调用方的是新数组和新对象，改返回值不会污染缓存。 */
+function copyOffers(offers: readonly Offer[]): Offer[] {
+  return offers.map((offer) => ({ ...offer }))
+}
+
+function computeOffers(lesson: ShelfLesson): Offer[] {
   const { title, en, ask, points = [], topic, unit, now, selected, segment } = lesson
   const context = [topic, title, unit, now, ask, segment]
   const found = new Map<string, Offer>()
@@ -149,4 +190,39 @@ export function offersFor(lesson: ShelfLesson): Offer[] {
   // 明确匹配按提问、课题、知识点顺序排列，不让相似度盖过正在问的事。
   return [...found.values()].sort((a, b) => Number(b.sure) - Number(a.sure)
     || (a.sure ? 0 : (rank.get(b.model) ?? 0) - (rank.get(a.model) ?? 0))).slice(0, MOST)
+}
+
+export function offersFor(lesson: ShelfLesson): Offer[] {
+  const key = cacheKey(lesson)
+  const cached = cache.get(key)
+  if (cached !== undefined) {
+    cacheHits += 1
+    // 命中后挪到队尾：淘汰时先丢最久没用的。
+    cache.delete(key)
+    cache.set(key, cached)
+    return copyOffers(cached)
+  }
+  cacheMisses += 1
+  const stored: readonly Offer[] = Object.freeze(computeOffers(lesson).map((offer) => Object.freeze({ ...offer })))
+  cache.set(key, stored)
+  if (cache.size > OFFER_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value
+    if (oldest !== undefined) {
+      cache.delete(oldest)
+      cacheEvictions += 1
+    }
+  }
+  return copyOffers(stored)
+}
+
+export function offerCacheStats(): OfferCacheStats {
+  return { size: cache.size, hits: cacheHits, misses: cacheMisses, evictions: cacheEvictions, limit: OFFER_CACHE_LIMIT }
+}
+
+/** 测试用：清空缓存和计数。 */
+export function clearOfferCache(): void {
+  cache.clear()
+  cacheHits = 0
+  cacheMisses = 0
+  cacheEvictions = 0
 }

@@ -15,6 +15,7 @@ import { useEffect } from 'react'
 
 import type {} from '../host-types.js'
 import { getText } from '../text.js'
+import { visibleInterval } from '../visibility.js'
 import type { openableSessions, StudyWindow } from '../study/host.js'
 import { loadRecall, roundOf, useRecall } from '../study/recall-state.js'
 import { StudyBoard } from '../study/study-board.js'
@@ -45,8 +46,7 @@ function PanelIcon({ size, active, openable }: { readonly size: number; readonly
   const { view } = useRecall()
   useEffect(() => {
     void loadRecall()
-    const timer = setInterval(() => { void loadRecall() }, RECALL_EVERY_MS)
-    return () => clearInterval(timer)
+    return visibleInterval(() => { void loadRecall() }, RECALL_EVERY_MS)
   }, [])
   const due = view !== null && roundOf(view, openable).cards.length > 0
   return (

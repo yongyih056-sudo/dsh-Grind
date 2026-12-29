@@ -12,6 +12,7 @@ import { useCourseText } from '../course/text.js'
 import { BOARD_STYLES } from '../lecture/styles.js'
 import { STYLES } from '../styles.js'
 import { useLocale } from '../text.js'
+import { visibleInterval } from '../visibility.js'
 import { Cover } from '../ui/cover.js'
 import { Backdrop } from '../ui/glass.js'
 import { Icon } from '../ui/icons.js'
@@ -149,8 +150,7 @@ export function Home({ openable = () => true }: { readonly openable?: (sessionId
   const planning = out.some(({ course }) => course?.phase === 'planning')
   useEffect(() => {
     if (!planning) return undefined
-    const timer = setInterval(() => { void loadTopics() }, 4000)
-    return () => clearInterval(timer)
+    return visibleInterval(() => { void loadTopics() }, 4000)
   }, [planning])
   return (
     <div ref={root} className="dt2-home" data-dt2-root="home" {...catches}>

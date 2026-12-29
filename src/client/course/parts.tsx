@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Hero } from '../ui/hero.js'
+import { visibleInterval } from '../visibility.js'
 import { chooseBooks, nudge, skipIntake, useCourse } from './state.js'
 import { useCourseText } from './text.js'
 import type { Usual } from './text.js'
@@ -28,7 +29,7 @@ export function Waiting({ topic, say, hint, over, onChat, children }: Usual & { 
   const stalled = useStalled()
   const [since] = useState(Date.now)
   const [now, setNow] = useState(since)
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer) }, [])
+  useEffect(() => visibleInterval(() => setNow(Date.now()), 1000), [])
   const seconds = Math.floor((now - since) / 1000)
   const skip = reply?.view?.phase === 'asking' && !reply.view.asking && !!reply.view.course.basics && !reply.view.course.exam &&
     <button type="button" className="dt2-btn dt2-btn-quiet" data-dt2-action="skip-intake" disabled={busy} onClick={() => { void skipIntake() }}>{copy.skipIntake}</button>

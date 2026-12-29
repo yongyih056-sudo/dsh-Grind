@@ -23,6 +23,7 @@ import { useCourseText } from './text.js'
 import { useLocale } from '../text.js'
 import { Ways } from './ways.js'
 import { Style } from '../ui/style.js'
+import { visibleInterval } from '../visibility.js'
 
 export interface CourseBoardProps {
   readonly sessionId: string
@@ -99,8 +100,7 @@ export function CourseBoard(props: CourseBoardProps): ReactNode {
   const running = reply?.tutorRunning === true || reply?.searching === true
   // 推送是主要途径，轮询只兜底：导师在忙时 3 秒一次，平时 15 秒一次
   useEffect(() => {
-    const timer = setInterval(() => { void loadCourse(sessionId) }, running ? 3000 : 15_000)
-    return () => clearInterval(timer)
+    return visibleInterval(() => { void loadCourse(sessionId) }, running ? 3000 : 15_000)
   }, [sessionId, running])
 
   const view = ours ? reply?.view : undefined

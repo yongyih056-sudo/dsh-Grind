@@ -94,8 +94,8 @@ async function apply(real: ReturnType<typeof setup>, model: Model, one: Op): Pro
       model.cursor = { segmentId: segment.id, step: one.step }
       const end = one.step === segment.steps - 1
       model.heardTo = Math.max(model.heardTo, end ? segment.seq : segment.seq - 1)
-      // atEnd() uses the first lesson part marked last, not the newest one.
-      const last = model.segments.find((seg) => seg.last)
+      // atEnd() only sees the current telling; past tellings keep their own last parts.
+      const last = model.segments.find((seg) => seg.seq >= model.from && seg.last)
       if (last && segment.id === last.id && one.step === last.steps - 1) model.finished = true
       return
     }

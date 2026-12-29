@@ -62,6 +62,7 @@ export const courseTools = (ctx: Context, { store, lectures, active, shelf }: Co
 /** 白板工具在课程里往哪一节写。 */
 export const courseRoute = ({ store, lectures, shelf }: Pick<CourseSide, 'store' | 'lectures' | 'shelf'>): TeachRoute => ({
   has: (sessionId) => store.has(sessionId),
+  ready: (sessionId) => store.record(sessionId)?.confirmedAt !== undefined,
   keyOf: (sessionId, lesson, kind) => {
     const { course, lessons } = store.need(sessionId)
     if (!lesson && kind === 'answer' && lectures) {

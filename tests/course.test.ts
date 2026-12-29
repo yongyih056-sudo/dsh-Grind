@@ -13,11 +13,11 @@ import { BASICS, heard, lesson, PLAN, planned, quiz, QUESTIONS, start, TEACH } f
 import type { Started } from './course-flow.js'
 
 describe('摸底和排课', () => {
-  it('普通对话没有课程的规则；课程里只有课程和白板的工具', async () => {
+  it('普通对话没有课程的规则；课程确认路线前只有课程工具，确认后才有白板工具', async () => {
     const it = await start()
     expect((await it.sees(await it.agent('plain'))).names).toEqual([])
     const seen = await it.sees(it.a)
-    expect(seen.names.sort()).toEqual(['course_ask', 'course_plan', 'course_quiz', 'whiteboard_pictures', 'whiteboard_teach'])
+    expect(seen.names.sort()).toEqual(['course_ask', 'course_plan', 'course_quiz'])
     expect(seen.text).toContain('[Course State]')
     expect(seen.text).toContain('Call course_ask now')
     expect(it.asked()[0]).toContain('我想学「极限和导数」')
@@ -54,9 +54,11 @@ describe('摸底和排课', () => {
     expect(await it.use(it.a, 'course_plan', PLAN)).toMatchObject({ ok: true, rev: 1, lessonCount: 3 })
     expect((await it.post('/lesson', { lessonId: 'l1' })).status).toBe(409)
     expect((await it.sees(it.a)).names.some((name) => /confirm/.test(name))).toBe(false)
+    expect((await it.sees(it.a)).names.sort()).toEqual(['course_ask', 'course_plan', 'course_quiz'])
     expect((await it.post('/plan/confirm', { rev: 9, today: '2026-12-24' })).status).toBe(409)
     const done = await it.post('/plan/confirm', { rev: 1, today: '2026-12-24' })
     expect(done.view).toMatchObject({ phase: 'learning', next: 'l1', course: { startOn: '2026-12-24' } })
+    expect((await it.sees(it.a)).names.sort()).toEqual(['course_ask', 'course_plan', 'course_quiz', 'whiteboard_pictures', 'whiteboard_teach'])
   })
 
   it('学习者自己改：换顺序、改名、加一节、删一节；上过的删不掉', async () => {
@@ -418,7 +420,10 @@ describe('考前复习', () => {
     const [fresh, rusty] = [await seen('没学过，第一次接触'), await seen('学过，大部分忘光了')]
     expect(fresh).toContain('现在是什么感觉？ → 没学过，第一次接触')
     expect(rusty).toContain('现在是什么感觉？ → 学过，大部分忘光了')
-    for (const text of [fresh, rusty]) { expect(text).not.toContain('has seen this before'); expect(text).toContain('Never learned it: teach the first step like to anybody new') }
+    // 排课阶段先给“第一次学”的路线提示；整份讲课规则等确认路线后再给。
+    expect(fresh).toContain('Start on day 1 with one prerequisite, a worked example and an independent question before any test.')
+    expect(rusty).not.toContain('Start on day 1 with one prerequisite')
+    for (const text of [fresh, rusty]) expect(text).not.toContain('has seen this before')
   })
 })
 

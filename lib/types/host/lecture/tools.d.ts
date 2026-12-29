@@ -18,6 +18,8 @@ export declare function checkTex(tex: string): string | null;
 /** 一门课里每一节各有一块白板：由课程说这一段写到哪块上、写完接着做什么。 */
 export interface TeachRoute {
     has(sessionId: string): boolean;
+    /** 这门课已经确认、可以上白板了。没给就按可以处理。 */
+    ready?(sessionId: string): boolean;
     /** 没说是哪一节，就是正开着的那一节。那一节还没开始上就报错。 */
     keyOf(sessionId: string, lesson: string | undefined, kind?: 'answer' | 'lesson'): string;
     hint(sessionId: string): string;
