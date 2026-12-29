@@ -11,7 +11,7 @@
 - 新增 `tools/ci/check-release.mjs` 与测试：版本号、README 徽章、安装包名、CHANGELOG 和 CI 的 pnpm 版本不一致时直接失败；CI 与发版流程都会跑。
 - 新增 `pnpm verify` 一键跑 typecheck、lint、test、版本一致性检查和公开文档检查；`check-community` 也进了测试套件。
 - 新增 tag 触发的 `.github/workflows/release.yml`：重跑检查、打包并创建 GitHub Release；CONTRIBUTING 补了发版清单。
-- 基准改为 5 轮中位数并记录 CPU 时间，避免机器负载把单次计时拉偏；新增 `tests/property/lecture-store-model.test.ts` 状态模型测试和 4 个搬移/清理竞态测试。
+- 基准改为 5 轮中位数并记录 CPU 时间，避免机器负载把单次计时拉偏；新增 lecture store 的写路径与光标两个状态模型测试和 4 个搬移/清理竞态测试。
 - 新增 `.editorconfig`，统一 UTF-8、LF 和缩进。
 
 ## [0.3.5] — 2026-12-28
