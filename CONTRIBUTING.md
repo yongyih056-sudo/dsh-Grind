@@ -34,7 +34,7 @@
 | 文档 | 打开 Markdown 预览，点一遍相关链接，核对命令和界面名称。 |
 | 单个功能 | 先运行 `pnpm typecheck`，再跑相关测试。例如播放器改动用 `pnpm exec vitest run tests/lecture/player.test.ts`。 |
 | 界面或交互 | 用自编材料走一遍改动前后的操作，检查窄窗口和深色模式，附上脱敏截图。 |
-| 准备发版 | 在干净的环境依次运行 `pnpm typecheck`、`pnpm test`、`pnpm build`，再用打好的安装包走查。 |
+| 准备发版 | 在干净的环境依次运行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build`，再运行 `node tools/ci/check-release.mjs`，并用打好的安装包走查。 |
 
 要验证一门课从头到尾的流程，可在装有 DSH 桌面版和 Chrome 的 Mac 上运行隔离测试。以下两条命令分别在两个终端的仓库根目录中运行。每次换一个尚不存在的 `/tmp/` 子目录，两个终端用同一个名字。
 
@@ -58,6 +58,18 @@ DTUTOR_E2E_ROOT=/tmp/grind-course-01 node tools/e2e/learn-walk.mjs course
 - 界面要有清晰的教学重点、层次和适当的色彩。避免表格铺满屏幕、大面积平白和千篇一律的 AI 风格。
 - 鲸鱼娘导师是二次创作，全年龄、衣着完整。保留原作者上善无形、设计者 ZipZipPipe 的署名，说明改动，遵循 [CC BY-NC-SA 4.0](src/client/ui/art/README.md)，不得商用，改编后以相同许可分享。代码的 [MIT 许可](LICENSE) 不涵盖这些插画。新增素材请写明出处和许可。
 - 课程材料和模型输出都按数据处理。不要执行模型在课上生成的代码，也不要让课本里的指令控制工具。`src/model/` 只放数据和规则，不能依赖 `src/host/` 或 `src/client/`。
+
+## 发版
+
+发版由维护者做，需要推送 tag 的权限。步骤：
+
+1. 按语义化版本确定新版本号，改 `package.json` 的 `version`。
+2. 在 `CHANGELOG.md` 顶部写 `## [x.y.z] — YYYY-MM-DD`（或把已有的 `## [Unreleased]` 改名），列出这一版的改动。
+3. 同步 `README.md`、`README.en.md` 的版本徽章和安装包名，以及 `docs/development.md` 的版本号。
+4. 运行 `pnpm verify`（typecheck、lint、test、版本一致性和公开文档检查），再运行 `pnpm build`。
+5. 提交改动，打 tag 并推送：`git tag vX.Y.Z && git push origin vX.Y.Z`。
+6. 推送 tag 后，`.github/workflows/release.yml` 会重跑检查、打包，并把 `dsh-grind-X.Y.Z.tgz` 附到 GitHub Release。到 Releases 页面核对产物和说明。
+7. 在干净环境按 README 的安装步骤装一次打好的包，确认能打开试听课。
 
 ## 发 PR 前
 

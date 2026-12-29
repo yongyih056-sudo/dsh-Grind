@@ -4,7 +4,7 @@
 
 ## 开发状态
 
-现在是 `0.3.5`。更早的包叫 `2.0.0-beta.N`，数字大，其实更旧。改动大的升中间的数（0.4.0），修毛病、加小功能升最后的数（0.3.5）。
+现在是 `0.3.6`。更早的包叫 `2.0.0-beta.N`，数字大，其实更旧。改动大的升中间的数（0.4.0），修毛病、加小功能升最后的数（0.3.7）。
 
 - **诊断和路线**。从学习目标到自适应提问，再到带证据的白板和能自己改的课程路线，都在桌面版 DSH 上走通过。
 - **课程**。摸底、排课、上课、小测、回看已经连起来，用假模型在隔离的 DSH 里从头走通过，也在日常用的 DSH 里请真的 DeepSeek 讲过几节。白板讲课原来是单独的插件 `dsh-whiteboard-lecture`，现在并在里面。
@@ -40,9 +40,13 @@ pnpm build
 | `pnpm build` | 构建宿主端和客户端，产物写入 `lib/` |
 | `pnpm clean` | 清掉 `lib/`，不重新构建 |
 | `pnpm test:properties` | 只跑 `tests/property/` 下的属性测试 |
+| `pnpm verify` | 依次跑 typecheck、lint、test、版本一致性检查和公开文档检查 |
 | `pnpm bench` | 构建后跑课程提示词与白板对账的基准（`tools/bench/`） |
+| `node tools/ci/check-release.mjs` | 检查版本号、徽章、安装包名、CHANGELOG 与 CI 的 pnpm 版本是否一致 |
 
 `pnpm test` 会先构建；测试直接读 `src/`，不读 `lib/`。`lib/` 是仓库网址安装用的构建产物，改了源码要重新构建并一起提交；CI 会检查它和源码是否同步。
+
+`pnpm bench` 每项取 5 轮中位数，并同时记录 CPU 时间（`tools/bench/*.json`）；结构计数（如一次课程上下文 `segments.entries=1`）比毫秒数更可靠，毫秒数会随机器负载变化。发版步骤见 [CONTRIBUTING](../CONTRIBUTING.md#发版)。
 
 ### 端到端测试
 

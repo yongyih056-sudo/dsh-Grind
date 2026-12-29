@@ -34,7 +34,7 @@ For development, use Node.js 24, pnpm 11.7.0 and DSH desktop `0.3.0-rc.2` or lat
 | Documentation | Preview Markdown, follow the affected links and verify commands and UI labels. |
 | One feature | Run `pnpm typecheck` and the relevant tests. For playback, try `pnpm exec vitest run tests/lecture/player.test.ts`. |
 | Interface or interaction | Walk through the change with fictional material. Check a narrow window and dark mode. Attach redacted screenshots. |
-| Release preparation | In a clean environment run `pnpm typecheck`, `pnpm test` and `pnpm build` in order. Test the packaged build too. |
+| Release preparation | In a clean environment run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` in order, then `node tools/ci/check-release.mjs`. Test the packaged build too. |
 
 For a full course walkthrough on macOS with DSH desktop and Chrome installed, run the following in two terminals at the repository root. Pick a fresh directory under `/tmp/` for each run and use the same name in both terminals.
 
@@ -58,6 +58,18 @@ See [the development guide](docs/development.md) for more scenarios. Use a mock 
 - Give each screen a clear teaching focus, hierarchy and considered use of color. Avoid spreadsheet-like layouts, flat white screens and generic AI styling.
 - The whale tutor is derivative artwork. Keep her fully clothed and suitable for all ages. Credit 上善无形 for the original character and ZipZipPipe for the design, describe changes and follow [CC BY-NC-SA 4.0](src/client/ui/art/README.md). Commercial use is excluded and adaptations must use the same license. The [MIT code license](LICENSE) excludes these illustrations. Document sources and licenses for new assets.
 - Treat study materials and model output as data. Never execute code generated during a lesson or let instructions in a textbook control tools. Keep `src/model/` independent of `src/host/` and `src/client/`.
+
+## Releasing
+
+Releases are cut by a maintainer with permission to push tags.
+
+1. Choose the next semantic version and set `version` in `package.json`.
+2. Add `## [x.y.z] — YYYY-MM-DD` at the top of `CHANGELOG.md` (or rename an existing `## [Unreleased]`), listing the changes.
+3. Update the version badges and tarball names in `README.md` and `README.en.md`, and the version in `docs/development.md`.
+4. Run `pnpm verify` (typecheck, lint, tests, release metadata and public docs), then `pnpm build`.
+5. Commit, tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+6. The tag push runs `.github/workflows/release.yml`, which re-runs the checks, packs the plugin and attaches `dsh-grind-X.Y.Z.tgz` to the GitHub Release. Check the artifact and notes on the Releases page.
+7. Install the packed archive once in a clean environment following the README, and confirm the sample lesson opens.
 
 ## Before opening a PR
 

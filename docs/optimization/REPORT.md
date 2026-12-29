@@ -187,3 +187,7 @@ git push mine optimize/comprehensive-2026-12
 ```
 
 `origin` 仍指向上游 `SenmuuuuW/dsh-Grind`，方便继续对比/同步；`mine` 是你自己的远端。原始基准输出在 `tools/bench/baseline-*.txt` 与 `optimized-*.txt`。
+
+## 9. 2026-12-29 追加
+
+工具链升级（vitest 4 / jsdom 29 / vite 7.3.8 / cordis 4.3.0）、发版自动化、状态模型测试与基准方法改进见 [AUDIT-2026-12-28.md](AUDIT-2026-12-28.md) 的「追加验证（2026-12-29）」。本报告的性能数字仍是 2026-12-28 的测量，未改写；基准脚本现在取 5 轮中位数并记录 CPU 时间。

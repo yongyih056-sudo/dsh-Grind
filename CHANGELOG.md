@@ -2,6 +2,15 @@
 
 从 0.1.0 起是 DSH-Grind 自己的版本号。`2.0.0-beta.1` 到 `beta.8` 是更早的包，数字大，其实更旧。
 
+## [0.3.6] — 2026-12-29
+
+- 开发工具链升级到 vitest 4.1.12、jsdom 29、vite 7.3.8、cordis 4.3.0；`pnpm audit`（含 dev）与 `pnpm peers check` 均清零，全量测试从约 4 分钟降到约 1.5 分钟；CI 与发版流程会跑 `pnpm audit --prod`。
+- 新增 `tools/ci/check-release.mjs` 与测试：版本号、README 徽章、安装包名、CHANGELOG 和 CI 的 pnpm 版本不一致时直接失败；CI 与发版流程都会跑。
+- 新增 `pnpm verify` 一键跑 typecheck、lint、test、版本一致性检查和公开文档检查；`check-community` 也进了测试套件。
+- 新增 tag 触发的 `.github/workflows/release.yml`：重跑检查、打包并创建 GitHub Release；CONTRIBUTING 补了发版清单。
+- 基准改为 5 轮中位数并记录 CPU 时间，避免机器负载把单次计时拉偏；新增 `tests/property/lecture-store-model.test.ts` 状态模型测试和 3 个搬移竞态测试。
+- 新增 `.editorconfig`，统一 UTF-8、LF 和缩进。
+
 ## [0.3.5] — 2026-12-28
 
 - 课程提示词一次只扫一遍讲课记录，不再随课节数反复扫整张表；白板表图对账只比本段新带来的组合。

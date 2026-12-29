@@ -9,12 +9,12 @@
  * table, one graph (plot + curve + point), one bar chart and one write.
  * The historical data is identical across runs; only the amount grows.
  */
-import { performance } from 'node:perf_hooks'
 import { writeFileSync } from 'node:fs'
 import katex from 'katex'
 
 import { checkSteps } from '../../lib/model/lecture/check.js'
 import { checkNumbers } from '../../lib/model/lecture/check-numbers.js'
+import { measure } from './time.mjs'
 
 function checkTex(tex) {
   try {
@@ -54,22 +54,24 @@ function history(rounds) {
   return drawn
 }
 
-function time(fn, iterations) {
-  for (let i = 0; i < 3; i++) fn()
-  const started = performance.now()
-  for (let i = 0; i < iterations; i++) fn()
-  return (performance.now() - started) / iterations
-}
-
 console.log('parts | actions | checkNumbers ms | checkSteps ms')
 const rows = []
 for (const rounds of [0, 5, 10, 20, 40]) {
   const drawn = history(rounds)
   const iterations = rounds === 0 ? 100 : rounds === 40 ? 10 : 25
-  const numbers = time(() => checkNumbers(drawn, steps), iterations)
-  const full = time(() => check({ drawn }), Math.max(3, Math.round(iterations / 5)))
-  console.log(`${String(rounds).padStart(5)} | ${String(drawn.length).padStart(7)} | ${numbers.toFixed(3).padStart(16)} | ${full.toFixed(3).padStart(13)}`)
-  rows.push({ parts: rounds, actions: drawn.length, checkNumbersMs: +numbers.toFixed(3), checkStepsMs: +full.toFixed(3) })
+  const numbers = measure(() => checkNumbers(drawn, steps), iterations)
+  const full = measure(() => check({ drawn }), Math.max(3, Math.round(iterations / 5)))
+  console.log(`${String(rounds).padStart(5)} | ${String(drawn.length).padStart(7)} | ${numbers.wallMs.toFixed(3).padStart(16)} | ${full.wallMs.toFixed(3).padStart(13)}`)
+  rows.push({
+    parts: rounds,
+    actions: drawn.length,
+    checkNumbersMs: +numbers.wallMs.toFixed(3),
+    checkStepsMs: +full.wallMs.toFixed(3),
+    checkNumbersCpuMs: +numbers.cpuMs.toFixed(3),
+    checkStepsCpuMs: +full.cpuMs.toFixed(3),
+    checkNumbersIterations: numbers.iterations,
+    checkStepsIterations: full.iterations,
+  })
 }
 
 // Keep the build honest: these fixtures must not start reporting issues.

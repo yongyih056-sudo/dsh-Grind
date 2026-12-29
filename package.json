@@ -1,7 +1,7 @@
 {
   "name": "dsh-grind",
   "packageManager": "pnpm@11.7.0",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
   "repository": {
     "type": "git",
@@ -73,7 +73,7 @@
     "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2 <0.5.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/cordis": "4.3.0",
     "@deepseek-ai/dsh-agent": "0.4.0-rc.1",
     "@deepseek-ai/dsh-client-ui-layout": "0.4.0-rc.1",
     "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
@@ -93,14 +93,15 @@
     "@types/react": "~18.3.31",
     "@types/react-dom": "~18.3.7",
     "fast-check": "^5.0.1",
-    "jsdom": "^25.0.1",
+    "jsdom": "^29.0.0",
     "oxlint": "^1.99.0",
     "pdfjs-dist": "6.3.289",
     "react": "^18.3.1",
     "react-dom": "18.2.0",
     "tsdown": "^0.22.14",
     "typescript": "^5.6.3",
-    "vitest": "^3.0.5",
+    "vite": "7.3.8",
+    "vitest": "^4.1.12",
     "yaml": "2.9.1"
   },
   "scripts": {
@@ -112,6 +113,7 @@
     "prepack": "pnpm build",
     "test": "vitest run",
     "test:properties": "vitest run tests/property",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && node tools/ci/check-release.mjs && node tools/ci/check-community.mjs",
     "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs"
   },
   "dependencies": {

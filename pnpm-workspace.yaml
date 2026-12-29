@@ -13,6 +13,8 @@ allowBuilds:
   esbuild: true
 overrides:
   zod: 4.6.7
+  # jsdom 29 的 css-tree 仍锁着有 DoS 公告的 source-map-js 1.2.1；1.2.2 起修复。
+  source-map-js: ^1.2.2
   # 只用 pdf.js 取文字，不在宿主里画图，用不着它那份几十兆的画布
   'pdfjs-dist>@napi-rs/canvas': '-'
 

@@ -1,4 +1,3 @@
-import { performance } from 'node:perf_hooks'
 import { writeFileSync } from 'node:fs'
 import { courseSummary, courseView } from '../../lib/model/course/guide.js'
 import { stateSummary } from '../../lib/model/lecture/guide.js'
@@ -7,6 +6,7 @@ import { LectureStore } from '../../lib/host/lecture/store.js'
 import { CourseStore } from '../../lib/host/course/store.js'
 import { registerCoursePrompt } from '../../lib/host/course/prompt.js'
 import { registerPrompt as registerLecturePrompt } from '../../lib/host/lecture/prompt.js'
+import { measure } from './time.mjs'
 
 const NOW = '2026-12-28T12:00:00.000Z'
 const SESSION = 'sess-0'
@@ -88,13 +88,12 @@ const localDay = '2026-12-28'
 const courseV = { course, quizzes, lectureOf: (id) => tellings(`${SESSION}--${id}`).at(-1), pastOf: () => [] }
 const courseViewResult = courseView(courseV)
 
+const timings = []
 function bench(name, fn, iterations = 100, warmup = 10) {
-  for (let i = 0; i < warmup; i++) fn()
-  const started = performance.now()
-  for (let i = 0; i < iterations; i++) fn()
-  const ms = (performance.now() - started) / iterations
-  console.log(`${name.padEnd(50)} ${ms.toFixed(3)} ms/op  (${iterations} iters)`)
-  return ms
+  const result = measure(fn, iterations, { warmup })
+  console.log(`${name.padEnd(50)} ${result.wallMs.toFixed(3)} ms/op  (${result.iterations} iters)`)
+  timings.push({ name, wallMs: +result.wallMs.toFixed(3), cpuMs: +result.cpuMs.toFixed(3), iterations: result.iterations })
+  return result.wallMs
 }
 
 const bigLecture = makeLecture(`${SESSION}--l1`, 'A topic with many prepared parts', 30, 6, false).view
@@ -152,7 +151,7 @@ const stubPrompt = {
 registerCoursePrompt(stubPrompt, courseStore, countedLectures, () => true, () => false)
 registerLecturePrompt(stubPrompt, lectureStore, () => true)
 const assembly = { agent: { id: SESSION } }
-{
+const counters = (() => {
   let viewCalls = 0
   const original = courseStore.view.bind(courseStore)
   courseStore.view = (...args) => { viewCalls++; return original(...args) }
@@ -163,15 +162,16 @@ const assembly = { agent: { id: SESSION } }
   const courseContext = contexts.find((context) => context.name === 'learning-course:state')
   courseContext.text(assembly)
   console.log(`per learning-course:state context: CourseStore.view=${viewCalls}, lecture.tellings=${tellCalls}, lecture.view=${lectureViewCalls}, lecture.best=${lectureBestCalls}, segments.entries=${segmentScans}`)
-  writeFileSync(new URL('./state.json', import.meta.url), JSON.stringify({ courseViewCalls: viewCalls, lectureTellingsCalls: tellCalls, lectureViewCalls, lectureBestCalls, segmentScans }, null, 2) + '\n', 'utf8')
   if (segmentScans > 1) process.exitCode = 1
-}
+  return { courseViewCalls: viewCalls, lectureTellingsCalls: tellCalls, lectureViewCalls, lectureBestCalls, segmentScans }
+})()
 for (const [index, context] of contexts.entries()) {
   bench(`systemPrompt.context[${index}] (${context.name})`, () => context.text(assembly), 10, 2)
 }
 for (const [index, section] of sections.entries()) {
   bench(`systemPrompt.section[${index}] (${section.name})`, () => section.text(assembly), 10, 2)
 }
+writeFileSync(new URL('./state.json', import.meta.url), JSON.stringify({ ...counters, timings }, null, 2) + '\n', 'utf8')
 
 console.log(`record counts: lectures=${lectureRecords.size} segments=${segmentRecords.size} quizzes=${quizRecords.size}`)
 console.log(`CourseStore.view lecture tellings calls: ${(() => { tellingCalls = 0; courseStore.view(SESSION); return tellingCalls })()}`)
