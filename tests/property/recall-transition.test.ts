@@ -5,6 +5,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { dayDate } from '../../src/model/course/types.js'
 import { GAPS, turnAfter } from '../../src/model/recall.js'
 
@@ -33,6 +34,6 @@ describe('recall transition closure', () => {
         if (step === GAPS.length && right) expect(turn).toEqual({ step: GAPS.length, right: true, due: null })
         return true
       },
-    ), { numRuns: 200, seed: 20261228 })
+), { numRuns: runs(200), seed: 20261228 })
   })
 })

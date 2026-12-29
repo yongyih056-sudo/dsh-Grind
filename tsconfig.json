@@ -30,5 +30,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/host", "src/model", "src/client", "tests", "tools/lessons"]
+  "include": ["src/host", "src/model", "src/client", "tests", "tools/lessons", "vitest.config.ts", "tsdown.config.ts"]
 }

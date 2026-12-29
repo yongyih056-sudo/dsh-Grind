@@ -1,9 +1,10 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { normalizeModelText } from '../../src/model/text.js'
 
-const RUN = { numRuns: 150, seed: 20261214 }
+const RUN = { numRuns: runs(150), seed: 20261214 }
 
 describe('model text normalization (historical bug caa818f)', () => {
   it('never touches text with a real newline or without a code fence', async () => {

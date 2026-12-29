@@ -6,6 +6,8 @@
 
 - 开发工具链升级到 vitest 4.1.12、jsdom 29、vite 7.3.8、cordis 4.3.0；`pnpm audit`（含 dev）与 `pnpm peers check` 均清零，全量测试从约 4 分钟降到约 1.5 分钟；CI 与发版流程会跑 `pnpm audit --prod`。
 - vitest 按文件头拆成 node/jsdom 两个 project，可单独跑 `pnpm test:node` / `pnpm test:jsdom`。
+- `pnpm typecheck` 现在也检查 `vitest.config.ts` 与 `tsdown.config.ts`。
+- 属性测试支持 `PROPERTY_RUNS` 覆盖轮数；新增夜间工作流，用 1000 轮跑属性测试并检查全量依赖公告与 peer 依赖。
 - 新增 `tools/ci/check-release.mjs` 与测试：版本号、README 徽章、安装包名、CHANGELOG 和 CI 的 pnpm 版本不一致时直接失败；CI 与发版流程都会跑。
 - 新增 `pnpm verify` 一键跑 typecheck、lint、test、版本一致性检查和公开文档检查；`check-community` 也进了测试套件。
 - 新增 tag 触发的 `.github/workflows/release.yml`：重跑检查、打包并创建 GitHub Release；CONTRIBUTING 补了发版清单。

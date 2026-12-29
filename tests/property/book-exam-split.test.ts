@@ -1,11 +1,12 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { splitExam } from '../../src/model/book/split.js'
 import type { InkBox } from '../../src/model/book/split.js'
 import type { BookPage, PageLine } from '../../src/model/book/types.js'
 
-const RUN = { numRuns: 80, seed: 20261228 }
+const RUN = { numRuns: runs(80), seed: 20261228 }
 const lineAt = (y: number, text: string): PageLine => ({ y, h: 0.02, runs: [[0.05, 0.55, text]] })
 
 describe('exam question cuts stop before the answer (historical bug 7649036)', () => {

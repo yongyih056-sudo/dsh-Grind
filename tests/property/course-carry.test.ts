@@ -1,12 +1,13 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { coveredOnly } from '../../src/model/course/carry.js'
 import { courseSummary } from '../../src/model/course/guide.js'
 import type { Course, CourseView, LessonView, PointView, QuizItem, QuizView } from '../../src/model/course/types.js'
 import type { Left } from '../../src/model/course/carry.js'
 
-const RUN = { numRuns: 100, seed: 20261227 }
+const RUN = { numRuns: runs(100), seed: 20261227 }
 
 const mark = (unfound = false): PointView => ({
   heard: false, asked: 0, right: 0, missed: false, ...(unfound ? { unfound: true } : {}),

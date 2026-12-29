@@ -7,6 +7,7 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { LectureStore } from '../../src/host/lecture/store.js'
 import type { Lecture, Segment } from '../../src/model/lecture/types.js'
 
@@ -141,6 +142,6 @@ describe('lecture store model', () => {
         await apply(real, model, one)
         check(real, model)
       }
-    }), { numRuns: 30 })
+    }), { numRuns: runs(30) })
   })
 })

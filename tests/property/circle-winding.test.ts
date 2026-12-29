@@ -1,10 +1,11 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { regionOf } from '../../src/client/lecture/circle/shape.js'
 import type { Dot } from '../../src/client/lecture/circle/shape.js'
 
-const RUN = { numRuns: 120, seed: 20261228 }
+const RUN = { numRuns: runs(120), seed: 20261228 }
 
 function regular(n: number, radius: number, rotation: number): Dot[] {
   return Array.from({ length: n }, (_, i) => {

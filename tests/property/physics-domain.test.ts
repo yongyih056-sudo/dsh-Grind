@@ -1,12 +1,13 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { subjects } from '../../src/model/lecture/labs/catalog.js'
 import { rulerFor } from '../../src/model/lecture/physics/controls.js'
 import { MODELS, checkModel, settings } from '../../src/model/lecture/physics/registry.js'
 import type { PhysicsSpec } from '../../src/model/lecture/physics/types.js'
 
-const RUN = { numRuns: 160, seed: 20261227 }
+const RUN = { numRuns: runs(160), seed: 20261227 }
 const models = Object.entries(MODELS)
 
 type ControlCase = { readonly model: string; readonly spec: PhysicsSpec; readonly control: PhysicsSpec['controls'][number] }
@@ -78,6 +79,6 @@ describe('physics control domain vs display slider (historical bug aca919e)', ()
         expect(ruler.max).toBeGreaterThanOrEqual(value)
         return true
       },
-    ), { ...RUN, numRuns: 200 })
+), { ...RUN, numRuns: runs(200) })
   })
 })

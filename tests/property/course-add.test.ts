@@ -1,10 +1,11 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { addLessons } from '../../src/model/course/add.js'
 import type { PlanLesson } from '../../src/model/course/types.js'
 
-const RUN = { numRuns: 150, seed: 20261226 }
+const RUN = { numRuns: runs(150), seed: 20261226 }
 
 type RouteCase = {
   plan: PlanLesson[]

@@ -50,6 +50,8 @@ pnpm build
 
 `pnpm bench` 每项取 5 轮中位数，并同时记录 CPU 时间（`tools/bench/*.json`）；结构计数（如一次课程上下文 `segments.entries=1`）比毫秒数更可靠，毫秒数会随机器负载变化。发版步骤见 [CONTRIBUTING](../CONTRIBUTING.md#发版)。
 
+属性测试默认轮数写在 `tests/property/` 各文件里；`PROPERTY_RUNS=1000 pnpm test:properties` 可以加大轮数。夜间工作流（`.github/workflows/nightly.yml`）用 1000 轮跑属性测试，并检查全量 `pnpm audit` 与 `pnpm peers check`。
+
 ### 端到端测试
 
 两个脚本都从本机安装的 DSH 桌面版提取宿主，默认读取 `/Applications/DeepSeek Harness.app`。

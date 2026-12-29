@@ -1,12 +1,13 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { LecturePlayer } from '../../src/client/lecture/player.js'
 import { stoppedAt } from '../../src/client/lecture/playing.js'
 import type { SpeakOptions, Voice } from '../../src/client/lecture/voice.js'
 import type { Segment, Step } from '../../src/model/lecture/types.js'
 
-const RUN = { numRuns: 120, seed: 20261228 }
+const RUN = { numRuns: runs(120), seed: 20261228 }
 
 class FakeVoice implements Voice {
   silent = false

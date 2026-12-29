@@ -1,10 +1,11 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
+import { runs } from './run.js'
 import { boxesFrom, charsOf, COLUMN_GAP, findChars, lineText } from '../../src/model/book/find.js'
 import type { PageLine } from '../../src/model/book/types.js'
 
-const RUN = { numRuns: 150, seed: 20261227 }
+const RUN = { numRuns: runs(150), seed: 20261227 }
 const line = (runs: PageLine['runs']): PageLine => ({ y: 0.2, h: 0.02, runs })
 
 describe('PDF cell boundaries (historical bug 39c3cd6)', () => {
