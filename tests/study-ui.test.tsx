@@ -479,7 +479,8 @@ describe('sample lesson', () => {
     await press($(at, '[data-dt2-action="sample"]'))
     expect($(at, '[data-dt2-root]').dataset.dt2Root).toBe('sample')
     expect($(at, '.dt2-wb-dock').textContent).toContain('你好，我是你的导师。')
-    expect([it.newSession.mock.calls.length, posts]).toEqual([0, []])
+    // 默认音色是 edge-tts，试听课会向宿主请求合成语音（voice/speak）；除了它不该有别的请求
+    expect([it.newSession.mock.calls.length, posts.filter((one) => one.path !== 'voice/speak')]).toEqual([0, []])
     await press($(at, '[data-dt2-action="leave-sample"]'))
     expect($(at, '[data-dt2-root]').dataset.dt2Root).toBe('home')
     await act(async () => { resetStudyForTests({ place: 'study' }); openSample(); closeSample() })

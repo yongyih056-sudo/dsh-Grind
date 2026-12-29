@@ -543,7 +543,7 @@ describe('白板的字体和字号', () => {
     await press($(it, '[data-dt2-size="large"]'))
     const pick = $(it, '[data-dt2-font]') as HTMLSelectElement
     await act(async () => { pick.value = SYSTEM; pick.dispatchEvent(new Event('change', { bubbles: true })) })
-    expect(JSON.parse(localStorage.getItem('dsh-diagnostic-tutor:board')!)).toEqual({ font: SYSTEM, size: 'large', voice: '', trying: 'ask', sound: true, read: false, effort: '' })
+    expect(JSON.parse(localStorage.getItem('dsh-diagnostic-tutor:board')!)).toEqual({ font: SYSTEM, size: 'large', voice: 'edge:xiaoxiao', trying: 'ask', sound: true, read: false, effort: '' })
     expect(familyOf(CMU)).toMatch(/^dt2-cmu, dt2-small, "Songti SC"/)
     expect(familyOf('x"; } body { color: red')).not.toMatch(/[;{}]/)
   })

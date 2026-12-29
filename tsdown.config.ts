@@ -84,6 +84,7 @@ export default defineConfig([
     clean: false,
     define: { __GRIND_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
     loader: { '.webp': 'dataurl', '.woff2': 'dataurl' },
+    copy: [{ from: 'src/host/lecture/bridge/edge-tts-bridge.py', to: 'lib/host/lecture' }],
     // `deps.neverBundle` is the current spelling of the old `external` option.
     deps: { neverBundle: CLIENT_EXTERNALS, alwaysBundle: ['katex'] },
     outputOptions: {

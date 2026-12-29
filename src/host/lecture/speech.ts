@@ -5,12 +5,16 @@
  * - 账号向宿主要（和宿主自带的联网搜索同一个办法），只发给 DeepSeek 自己的地址，不写进文件、日志和回复。
  * - 念过的存在系统的临时文件夹里，马上重听不用再合成。放多了就先丢最早的。
  * - 断了一下的，隔半秒自己再要一次。每次断都在同一个文件夹的 `trouble.log` 里记一行：什么时候、对方回了什么。不记念的是什么，也不记密钥。
+ * - 另有一组免费的 edge-tts 音色（联网，微软 Edge 朗读，MP3）：本机起 python 子进程合成，不走 DeepSeek 的余额；
+ *   桥接脚本随插件发布，在 `lib/host/lecture/` 下（源码在 `src/host/lecture/bridge/`）。
  */
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import { z } from 'zod'
 
@@ -19,6 +23,43 @@ import type { WebServerLike } from '../http.js'
 import { guarded } from '../trust-fence.js'
 
 export const VOICE_PREFIX = '/diagnostic-tutor/voice'
+/** edge-tts 的免费在线音色（微软 Edge 朗读）。不走 DeepSeek 余额，本地起 python 子进程合成 MP3。 */
+export const EDGE_VOICES = {
+  'edge:xiaoxiao': 'zh-CN-XiaoxiaoNeural',
+  'edge:xiaoyi': 'zh-CN-XiaoyiNeural',
+  'edge:yunyang': 'zh-CN-YunyangNeural',
+  'edge:yunxi': 'zh-CN-YunxiNeural',
+} as const
+const ALL_VOICES = [...CLOUD_VOICES, ...Object.keys(EDGE_VOICES)] as [string, ...string[]]
+const PYTHON = process.env.DSH_TTS_PYTHON || 'C:\\Users\\Obz\\.aside\\runtime\\python\\runtime\\python.exe'
+const HERE = dirname(fileURLToPath(import.meta.url))
+const EDGE_BRIDGE = join(HERE, 'edge-tts-bridge.py')
+const EDGE_TIMEOUT_MS = 25_000
+
+/** 起 python 桥，stdin 送文本，stdout 收音频字节。 */
+function runBridge(args: readonly string[], text: string, timeoutMs: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    let child: ReturnType<typeof spawn>
+    try {
+      child = spawn(PYTHON, [...args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    } catch {
+      reject(new SpeechError('failed'))
+      return
+    }
+    const out: Buffer[] = []
+    let settled = false
+    const timer = setTimeout(() => { if (settled) return; settled = true; child.kill(); reject(new SpeechError('busy')) }, timeoutMs)
+    child.stdout?.on('data', (chunk: Buffer) => out.push(chunk))
+    child.stderr?.on('data', () => undefined)
+    child.on('error', () => { if (settled) return; settled = true; clearTimeout(timer); reject(new SpeechError('failed')) })
+    child.on('close', (code) => { if (settled) return; settled = true; clearTimeout(timer); if (code === 0 && out.length) resolve(Buffer.concat(out)); else reject(new SpeechError('failed')) })
+    child.stdin?.on('error', () => undefined)
+    child.stdin?.end(Buffer.from(text, 'utf8'))
+  })
+}
+const edgeSpeak = (text: string, voice: string): Promise<Buffer> =>
+  runBridge([EDGE_BRIDGE, EDGE_VOICES[voice as keyof typeof EDGE_VOICES] ?? voice], text, EDGE_TIMEOUT_MS)
+
 const ENDPOINT = 'https://api.deepseek.com/v1/tools/tts'
 const KEY_NAME = 'DEEPSEEK_API_KEY'
 const TIMEOUT_MS = 30_000
@@ -26,7 +67,7 @@ const KEEP_BYTES = 300 * 1024 * 1024
 const AGAIN_MS = 500
 const LOG = 'trouble.log'
 const LOG_LINES = 200
-const Speak = z.object({ text: z.string().trim().min(1).max(1000), voice: z.enum(CLOUD_VOICES) })
+const Speak = z.object({ text: z.string().trim().min(1).max(1000), voice: z.enum(ALL_VOICES) })
 
 /** `offline`：根本没连上。`failed`：连上了，对方出了错，或者回来的不是声音。 */
 export type SpeechProblem = 'no-account' | 'no-balance' | 'busy' | 'offline' | 'failed'
@@ -80,7 +121,8 @@ export class Speech {
     const name = createHash('sha256').update(`${voice}\n${text}`).digest('hex').slice(0, 40)
     const running = this.#pending.get(name)
     if (running) return running
-    const work = this.#load(join(this.dir, `${name}.wav`), text, voice).finally(() => this.#pending.delete(name))
+    const ext = Object.hasOwn(EDGE_VOICES, voice) ? 'mp3' : 'wav'
+    const work = this.#load(join(this.dir, `${name}.${ext}`), text, voice).finally(() => this.#pending.delete(name))
     this.#pending.set(name, work)
     return work
   }
@@ -95,6 +137,7 @@ export class Speech {
   }
 
   async #synthesize(text: string, voice: string): Promise<Buffer> {
+    if (Object.hasOwn(EDGE_VOICES, voice)) return edgeSpeak(text, voice)
     const key = await this.keys.key()
     if (!key) throw new SpeechError('no-account')
     for (let tries = 1; ; tries += 1) {
@@ -132,7 +175,7 @@ export class Speech {
     await mkdir(this.dir, { recursive: true, mode: 0o700 })
     await writeFile(`${file}.part`, wav, { mode: 0o600 })
     await rename(`${file}.part`, file)
-    const files = await Promise.all((await readdir(this.dir)).filter((name) => /^[0-9a-f]{40}\.wav$/.test(name)).map(async (name) => { const path = join(this.dir, name); const { size, mtimeMs } = await stat(path); return { path, size, mtimeMs } }))
+    const files = await Promise.all((await readdir(this.dir)).filter((name) => /^[0-9a-f]{40}\.(wav|mp3)$/.test(name)).map(async (name) => { const path = join(this.dir, name); const { size, mtimeMs } = await stat(path); return { path, size, mtimeMs } }))
     let total = files.reduce((sum, { size }) => sum + size, 0)
     for (const { path, size } of files.sort((a, b) => a.mtimeMs - b.mtimeMs)) {
       if (total <= KEEP_BYTES) break
@@ -159,7 +202,7 @@ export function createVoiceHandler(speech: Speech): ReturnType<typeof guarded> {
     try {
       const wav = await speech.speak(parsed.data.text, parsed.data.voice)
       res.statusCode = 200
-      res.setHeader('content-type', 'audio/wav')
+      res.setHeader('content-type', Object.hasOwn(EDGE_VOICES, parsed.data.voice) ? 'audio/mpeg' : 'audio/wav')
       res.setHeader('content-length', String(wav.length))
       res.setHeader('cache-control', 'no-store')
       res.end(wav)

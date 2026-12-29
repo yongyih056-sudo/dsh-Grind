@@ -59,7 +59,7 @@ export const TRYING: readonly Trying[] = ['ask', 'try', 'listen']
 /** `effort`：举手提问用哪一档推理等级。空着是用主页「模型」里给平时回答选的，那里没选就和这门课一样。 */
 export interface BoardPrefs { readonly font: string; readonly size: BoardSize; readonly voice: string; readonly trying: Trying; readonly sound: boolean; readonly read: boolean; readonly effort: string }
 const KEY = 'dsh-diagnostic-tutor:board'
-const DEFAULTS: BoardPrefs = { font: CMU, size: 'medium', voice: '', trying: 'ask', sound: true, read: false, effort: '' }
+const DEFAULTS: BoardPrefs = { font: CMU, size: 'medium', voice: 'edge:xiaoxiao', trying: 'ask', sound: true, read: false, effort: '' }
 
 function stored(): BoardPrefs {
   try {
@@ -67,7 +67,7 @@ function stored(): BoardPrefs {
     return {
       font: typeof saved.font === 'string' && cleanName(saved.font) ? cleanName(saved.font) : DEFAULTS.font,
       size: SIZES.find((size) => size === saved.size) ?? DEFAULTS.size,
-      voice: typeof saved.voice === 'string' && /^(system|deepseek):./.test(saved.voice) ? saved.voice.slice(0, 120) : DEFAULTS.voice,
+      voice: typeof saved.voice === 'string' && /^(system|deepseek|edge):./.test(saved.voice) ? saved.voice.slice(0, 120) : DEFAULTS.voice,
       trying: TRYING.find((one) => one === saved.trying) ?? DEFAULTS.trying,
       sound: saved.sound !== false,
       read: saved.read === true,

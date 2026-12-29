@@ -2,6 +2,13 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { WebServerLike } from '../http.js';
 import { guarded } from '../trust-fence.js';
 export declare const VOICE_PREFIX = "/diagnostic-tutor/voice";
+/** edge-tts 的免费在线音色（微软 Edge 朗读）。不走 DeepSeek 余额，本地起 python 子进程合成 MP3。 */
+export declare const EDGE_VOICES: {
+    readonly 'edge:xiaoxiao': "zh-CN-XiaoxiaoNeural";
+    readonly 'edge:xiaoyi': "zh-CN-XiaoyiNeural";
+    readonly 'edge:yunyang': "zh-CN-YunyangNeural";
+    readonly 'edge:yunxi': "zh-CN-YunxiNeural";
+};
 /** `offline`：根本没连上。`failed`：连上了，对方出了错，或者回来的不是声音。 */
 export type SpeechProblem = 'no-account' | 'no-balance' | 'busy' | 'offline' | 'failed';
 export declare class SpeechError extends Error {

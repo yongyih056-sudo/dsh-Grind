@@ -8,7 +8,7 @@ import { speechMs } from '../../model/lecture/timing.js'
 import { CLOUD_VOICES } from '../../model/lecture/timing.js'
 import type { Locale } from '../../model/lecture/types.js'
 import { cloudVoice } from './cloud-voice.js'
-import type { CloudProblem } from './cloud-voice.js'
+import type { CloudProblem, HostVoice } from './cloud-voice.js'
 import { steady } from './steady.js'
 
 export interface SpeakOptions {
@@ -83,7 +83,8 @@ export async function listVoices(locale: Locale): Promise<{ name: string; good: 
 export async function chosenVoice(locale: Locale, choice: string, onTrouble: (problem: CloudProblem) => void): Promise<Voice | undefined> {
   const own = await systemVoice(locale, choice.startsWith('system:') ? choice.slice(7) : undefined)
   const cloud = CLOUD_VOICES.find((id) => choice === `deepseek:${id}`)
-  const found = cloud ? cloudVoice(cloud, own, onTrouble) : own
+  const bridged = /^edge:./.test(choice)
+  const found = cloud ? cloudVoice(cloud, own, onTrouble) : bridged ? cloudVoice(choice as HostVoice, own, onTrouble) : own
   const voice = found && steady(found, () => { onTrouble('lost') })
   return voice && locale === 'zh' ? wellRead(voice) : voice
 }

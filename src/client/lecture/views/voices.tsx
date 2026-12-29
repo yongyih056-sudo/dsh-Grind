@@ -10,6 +10,8 @@ import { setBoardPrefs, useBoardPrefs } from '../prefs.js'
 import { useText } from '../text.js'
 import { chosenVoice, listVoices } from '../voice.js'
 
+const EDGE_IDS = ['xiaoxiao', 'xiaoyi', 'yunyang', 'yunxi'] as const
+
 /** `ownOnly`：只列电脑自带的，存成文件的课用。 */
 export function VoicePick({ locale, ownOnly = false }: { readonly locale: Locale; readonly ownOnly?: boolean }): ReactNode {
   const copy = useText()
@@ -44,9 +46,14 @@ export function VoicePick({ locale, ownOnly = false }: { readonly locale: Locale
             <option value="">{copy.autoVoice}</option>
             {own.map(({ name, good }) => <option key={name} value={`system:${name}`}>{name}{good ? ` · ${copy.goodVoice}` : ''}</option>)}
           </optgroup>
-          {!ownOnly && <optgroup label={ready === false ? copy.cloudLocked : copy.cloudVoices}>
-            {CLOUD_VOICES.map((id) => <option key={id} value={`deepseek:${id}`} disabled={ready === false}>{copy.cloudNames[id]}</option>)}
-          </optgroup>}
+          {!ownOnly && <>
+            <optgroup label={copy.edgeVoices}>
+              {EDGE_IDS.map((id) => <option key={id} value={`edge:${id}`}>{copy.edgeNames[id]}</option>)}
+            </optgroup>
+            <optgroup label={ready === false ? copy.cloudLocked : copy.cloudVoices}>
+              {CLOUD_VOICES.map((id) => <option key={id} value={`deepseek:${id}`} disabled={ready === false}>{copy.cloudNames[id]}</option>)}
+            </optgroup>
+          </>}
         </select>
         <button type="button" className="dt2-btn dt2-btn-icon" data-dt2-wb-act="try-voice" aria-pressed={trying} aria-label={trying ? copy.stopTrying : copy.tryVoice} title={trying ? copy.stopTrying : copy.tryVoice} onClick={() => { void hear() }}><Icon name={trying ? 'pause' : 'play'} size={16} /></button>
       </div>
