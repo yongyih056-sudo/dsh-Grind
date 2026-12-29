@@ -45,6 +45,20 @@ it('文件开头能跨多个块，编号和旧书一致。旧书重传不改名�
   expect(await readFile(join(dir, id, 'old-note'), 'utf8')).toBe('preserve')
 })
 
+it('book.json 坏了：书看不见但没丢，重传同一份能放回去，坏的那份挪到一边', async () => {
+  const books = new Books(fakeOffice().office, dir, readsAs())
+  const id = 'b' + createHash('sha256').update(PDF).digest('hex').slice(0, 10)
+  await books.add(PDF, '原来的.pdf')
+  await writeFile(join(dir, id, 'book.json'), '{"id":')
+  const fresh = new Books(fakeOffice().office, dir, readsAs())
+  expect(await fresh.list()).toEqual([])
+  expect(await fresh.get(id)).toBeUndefined()
+  const again = await fresh.add(PDF, '原来的.pdf')
+  expect(again.id).toBe(id)
+  expect((await fresh.get(id))?.name).toBe('原来的.pdf')
+  expect((await readdir(dir)).some((name) => name.startsWith(`.${id}.broken-`))).toBe(true)
+})
+
 it('Word 和 PPT 先检查转换限制，超出时不开始读取。提取失败不给宿主整本 PDF', async () => {
   const convert = fakeOffice()
   const shelf = new Books(convert.office, dir)

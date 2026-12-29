@@ -348,10 +348,9 @@ export function layoutPlot(action: PlotAction, available: number, others: readon
   let max = Math.max(...ranges.map((range) => range.max))
   if (room) {
     const [start, spare] = [fn(action.xMin), (max - min) * 0.45]
-    // 本来就不会是负的东西（温度、人数、比例），不往零下面留
-    const floor = Array.from({ length: SAMPLES + 1 }, (_, i) => fn(action.xMin + ((action.xMax - action.xMin) * i) / SAMPLES)).every((y) => y >= 0) ? 0 : -Infinity
-    min = Math.min(min, Math.max(floor, start - spare))
-    max = Math.max(max, start + spare)
+    // 本来就不会是负的东西（温度、人数、比例）不往零下面留；起点算不出来（sqrt(x) 从 -1 开始）就不留白，NaN 不能进上下限
+    const floor = Array.from({ length: SAMPLES + 1 }, (_, i) => fn(action.xMin + ((action.xMax - action.xMin) * i) / SAMPLES)).every((y) => !Number.isFinite(y) || y >= 0) ? 0 : -Infinity
+    if (Number.isFinite(start)) { min = Math.min(min, Math.max(floor, start - spare)); max = Math.max(max, start + spare) }
   }
   if (heights.length > 0) {
     const spare = (Math.max(max, ...heights) - Math.min(min, ...heights)) * 0.08

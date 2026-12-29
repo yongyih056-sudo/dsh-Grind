@@ -6,7 +6,7 @@
  * - 编号由内容算，同一个文件放两次还是同一份。
  * - 这里不联网。发给模型的，只有讲到的那几页的字，和学习者点了头请它认的那几页的图。
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -18,9 +18,9 @@ import { MOST_PAGES as EXAM_LIMIT, splitExam } from '../../model/book/split.js'
 import { BOOK_ID, onlyWords, SCANNED } from '../../model/book/types.js'
 import type { FoundExam } from '../../model/book/exam.js'
 import type { Book, BookKind, BookPage, Chapter, PageLine, Span } from '../../model/book/types.js'
-import { noEyes } from './eyes.js'
+import { noEyes, type Eyes } from './eyes.js'
 import { move } from './move.js'
-import type { Eyes } from './eyes.js'
+import { replaceBroken } from './replace.js'
 import type { Office, OfficeKind } from './office.js'
 import { textBook } from './notes.js'
 import { jpegSize, photosToPdf } from './photo-pdf.js'
@@ -192,10 +192,11 @@ export class Books {
     this.#paged.schedule(book)
     return book
   }
-  /** 先写在旁边，写完再换过去，中途断了不会留下半本。 */
+  /** 先写在旁边，写完再换过去，中途断了不会留下半本。草稿名每次不一样，两次同时写也不会互相覆盖。 */
   async #store(book: Book, pages: BookPage[], write: (draft: string) => Promise<void>): Promise<void> {
-    const draft = join(this.dir, `.${book.id}-${process.pid}-${Date.now()}`)
-    try { await mkdir(draft, { recursive: true }); await write(draft); await move(draft, join(this.dir, book.id)) } catch (error) { await rm(draft, { recursive: true, force: true }).catch(() => undefined); throw diskError(error) }
+    const draft = join(this.dir, `.${book.id}-${process.pid}-${randomUUID()}`)
+    try { await mkdir(draft, { recursive: true }); await write(draft); await replaceBroken(draft, join(this.dir, book.id), this.dir, book.id) }
+    catch (error) { await rm(draft, { recursive: true, force: true }).catch(() => undefined); throw diskError(error) }
     this.#open.set(book.id, Promise.resolve({ book, pages }))
     this.#trim()
   }
@@ -380,11 +381,10 @@ export class Books {
     await Promise.all(waits)
   }
 
-  /** 先写在旁边，写完再换过去。 */
+  /** 先写在旁边，写完再换过去。草稿名每次不一样，同时写同一页也不会写到半截。 */
   async #put(file: string, data: Uint8Array | string): Promise<void> {
-    const draft = `${file}.${process.pid}.new`
-    await writeFile(draft, data)
-    await move(draft, file)
+    const draft = `${file}.${process.pid}.${randomUUID()}.new`
+    await writeFile(draft, data); await move(draft, file)
   }
   /** 从本机删掉我们存的这一份。学习者自己的原文件不动。 */
   async remove(id: string): Promise<void> {

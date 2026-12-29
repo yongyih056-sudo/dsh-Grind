@@ -7,7 +7,7 @@
  *
  * 哪一步没成，原来的课都原样能用，下次启动再试。收起来的、删掉的、学习者自己归档过的不搬。
  */
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -76,7 +76,10 @@ export class MoveIn {
     })
     await this.study.carry(from, to, async (rows) => {
       await mkdir(folder(), { recursive: true })
-      await writeFile(backupOf(to), JSON.stringify({ from, to, at: new Date().toISOString(), rows }), { mode: 0o600 })
+      // 先写旁边再换名：写到一半断了，也不会留下半截备份
+      const draft = `${backupOf(to)}.part`
+      await writeFile(draft, JSON.stringify({ from, to, at: new Date().toISOString(), rows }), { mode: 0o600 })
+      await rename(draft, backupOf(to))
     })
     await workspaceRegistry.archiveSession(from)
   }

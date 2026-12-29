@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { actionsOf, checkSteps, elementsOf, salvage } from '../../src/model/lecture/check.js'
 import { plainMath, unitsOf, parseInk, weightOf } from '../../src/model/lecture/ink.js'
 import { dropAt, layoutPlot, slopeAt } from '../../src/model/lecture/layout.js'
+import { onCurve } from '../../src/client/lecture/views/plot-dot.js'
 import { apply, compose, det, layoutPlane, num, partway, passedOver, resolve, startOf, step, tipOf } from '../../src/model/lecture/plane.js'
 import { ActionSchema } from '../../src/model/lecture/schema.js'
 import type { Action, PlaneAction, PlotAction, Segment, Step } from '../../src/model/lecture/types.js'
@@ -80,6 +81,20 @@ describe('算得对', () => {
     expect(drop(18, 3)).toEqual({ x: 18, y: 3 })
     expect(drop(18, -9).y).toBe(0)
     expect(drop(99, 99)).toEqual({ x: 25, y: plot.yMax })
+  })
+  it('写了 y 的点和曲线分不开时算线上点', () => {
+    const plot = layoutPlot({ type: 'plot', id: 'g', fn: 'x^2', xMin: -2, xMax: 2 }, 500)
+    expect(onCurve(plot, { x: 1, y: 1 })).toBe(true)
+    expect(onCurve(plot, { x: 1.5, y: 2.25 })).toBe(true)
+    expect(onCurve(plot, { x: 1, y: 1.02 })).toBe(true)
+    expect(onCurve(plot, { x: 1, y: 1.5 })).toBe(false)
+    expect(onCurve(plot, { x: 1 })).toBe(true)
+    expect(onCurve(plot, { x: 1, y: NaN })).toBe(false)
+  })
+  it('起点算不出来时（sqrt(x) 从 -1 开始），先猜的留白不会把上下限变成 NaN', () => {
+    const plot = layoutPlot({ type: 'plot', id: 'g', fn: 'sqrt(x)', xMin: -1, xMax: 1 }, 600, [], true)
+    expect(Number.isFinite(plot.yMin) && Number.isFinite(plot.yMax)).toBe(true)
+    expect(plot.points.some((point) => point !== null)).toBe(true)
   })
   it('坐标不写成 -0', () => { expect([num(-0), num(1 / 3), num(-2)]).toEqual(['0', '0.33', '-2']) })
 })

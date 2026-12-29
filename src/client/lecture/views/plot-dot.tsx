@@ -26,7 +26,13 @@ export function tracksOf(points: readonly At<PointAction>[]): Track[] {
   for (const point of points) byName.set(point.action.name ?? '', [...(byName.get(point.action.name ?? '') ?? []), point])
   return [...byName].map(([name, moves]) => ({ name, moves, last: moves.at(-1)! }))
 }
-export const isFree = ({ last }: Track): boolean => last.action.y !== undefined
+/** 这个点算不算在曲线上：没写 y 的当然在；写了 y、但和曲线在该处的高度在图上差不到 2 像素的也在（模型常给线上点顺手写 y）。 */
+export const onCurve = (plot: PlotLayout, { x, y }: Pick<PointAction, 'x' | 'y'>): boolean => {
+  if (y === undefined) return true
+  const line = plot.fn(x)
+  return Number.isFinite(line) && Math.abs(plot.toY(y) - plot.toY(line)) < 2
+}
+export const isFree = (plot: PlotLayout, { last }: Track): boolean => !onCurve(plot, last.action)
 const placeOf = (plot: PlotLayout, { x, y }: PointAction): Pt => ({ x, y: y ?? plot.fn(x) })
 
 export const short = plotNumber
@@ -57,7 +63,7 @@ export function placeLabels(plot: PlotLayout, tracks: readonly Track[], held: Re
     const guides = rests.flatMap(({ at: { x, y } }, k) => {
       if (k === i) return []
       const lines = [{ left: x - 2, right: x + 2, top: y, bottom: plot.frame.bottom }]
-      if (isFree(tracks[k]!)) lines.push({ left: plot.frame.left, right: x, top: y - 2, bottom: y + 2 })
+      if (isFree(plot, tracks[k]!)) lines.push({ left: plot.frame.left, right: x, top: y - 2, bottom: y + 2 })
       return lines
     })
     const cost = (spot: Spot): number => {
@@ -79,12 +85,12 @@ export function PlotDot({ track, stops, spot, held, onHold, action, plot, player
   const copy = useText()
   const { moves, last } = track
   const sliding = ease(useProgress(player, last.beat))
-  const free = isFree(track)
+  const free = isFree(plot, track)
   const { frame } = plot
   const span = action.xMax - action.xMin
   const [from, to] = [placeOf(plot, moves.at(-2)?.action ?? last.action), placeOf(plot, last.action)]
   // 两头都在线上就顺着线滑，不然直着走过去
-  const along = !free && moves.at(-2)?.action.y === undefined
+  const along = !free && onCurve(plot, moves.at(-2)?.action ?? last.action)
   const x = sliding === 1 ? to.x : from.x + (to.x - from.x) * sliding
   const at: Pt = held ?? { x, y: along ? plot.fn(x) : from.y + (to.y - from.y) * sliding }
   const dot = { x: plot.toX(at.x), y: inside(plot, at.y) }

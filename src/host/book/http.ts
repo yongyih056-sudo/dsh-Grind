@@ -65,7 +65,7 @@ export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_
         // 几张照片接在一起送来，`sizes` 写着每张多大
         case 'POST /photos': {
           const sizes = (url.searchParams.get('sizes') ?? '').split(',').map(Number)
-          const all = await bytesOf(req, MAX_BYTES.photos)
+          const all = await bytesOf(req, Math.min(MAX_BYTES.photos, uploadBytes()))
           if (sizes.length > MOST_PHOTOS || !sizes.every((size) => Number.isInteger(size) && size > 0) || sizes.reduce((sum, size) => sum + size, 0) !== all.length) return fail(res, 400, 'invalid-input')
           let at = 0
           return await added(res, books.addPhotos(sizes.map((size) => all.subarray(at, at += size)), url.searchParams.get('name') ?? ''))

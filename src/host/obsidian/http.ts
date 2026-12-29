@@ -13,7 +13,7 @@ import { z } from 'zod'
 
 import type { Books } from '../book/shelf.js'
 import { textBook } from '../book/notes.js'
-import { BookError } from '../book/upload.js'
+import { BookError, MAX_BYTES } from '../book/upload.js'
 import type { WebServerLike } from '../http.js'
 import { guarded } from '../trust-fence.js'
 import { prepareNote } from './markdown.js'
@@ -37,7 +37,8 @@ export const notesId = (text: string): string =>
   `b${createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 10)}`
 
 const hidden = (name: string): boolean => name.startsWith('.')
-const byName = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+/** 用固定的排序语言，不跟机器的系统语言走：同一批笔记在哪台机器上列出来的顺序都一样。 */
+const byName = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' })
 const slash = (path: string): string => path.split(sep).join('/')
 
 /** 这个路径属于哪个库：往上找有 .obsidian 的那一层。找不到就不说库，路径照原样。 */
@@ -66,24 +67,44 @@ async function listFolder(dir: string): Promise<Entry[]> {
 
 /** 文件夹里的笔记，按路径排好。点开头的不要；`only` 给了就只要这几篇（从文件夹起写）。 */
 async function notesIn(dir: string, only: readonly string[] | undefined): Promise<string[]> {
+  // 点了名的就按名字直接找，不再把整个文件夹走一遍
+  if (only !== undefined) {
+    const root = resolve(dir)
+    const picked: string[] = []
+    for (const rel of only) {
+      if (rel.split(/[\/]/).some((part) => part === '' || part.startsWith('.'))) continue
+      const full = resolve(root, rel)
+      if (!full.startsWith(root + sep) || !/\.md$/i.test(full)) continue
+      if (await stat(full).then((info) => info.isFile(), () => false)) picked.push(full)
+    }
+    return picked.sort((a, b) => byName(a, b))
+  }
   const found: string[] = []
+  // 找到的比上限多一条就停：不为了报错把整棵树走完（像 C:\Windows 这样的文件夹要走几分钟）
   const walk = async (at: string): Promise<void> => {
-    for (const one of await readdir(at, { withFileTypes: true })) {
+    if (found.length > MOST_NOTES) return
+    const entries = await readdir(at, { withFileTypes: true }).catch(() => undefined)
+    if (!entries) return
+    for (const one of entries) {
       if (hidden(one.name)) continue
       const full = join(at, one.name)
       if (one.isDirectory()) await walk(full)
       else if (one.isFile() && /\.md$/i.test(one.name)) found.push(full)
+      if (found.length > MOST_NOTES) return
     }
   }
   await walk(dir)
-  const wanted = only === undefined ? found : found.filter((file) => only.includes(slash(relative(dir, file))))
-  return wanted.sort((a, b) => byName(a, b))
+  return found.sort((a, b) => byName(a, b))
 }
 
-/** 逐篇预处理：没有字的跳过。 */
+/** 逐篇预处理：没有字的跳过。先看大小再读：几百 MB 的笔记一口气读进来会把宿主撑爆。 */
 async function load(files: readonly string[], drop: number): Promise<PreparedNote[]> {
   const notes: PreparedNote[] = []
+  let total = 0
   for (const file of files) {
+    const info = await stat(file)
+    if (info.size > MAX_BYTES.text - total) throw new BookError('heavy')
+    total += info.size
     const note = prepareNote(await readFile(file, 'utf8'), { drop, fallback: basename(file).replace(/\.md$/i, '') || file })
     if (note) notes.push(note)
   }

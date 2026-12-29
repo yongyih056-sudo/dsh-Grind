@@ -44,9 +44,11 @@ function same(cell: Named, axis: Named): 'level' | 'gap' | undefined {
 /** 一格里的数。约数、范围、算式都不当数。 */
 function amountOf(cell: string): Amount | undefined {
   const text = flat(cell).replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
-  const [, digits, rest = ''] = /^([-+]?\d+(?:\.\d+)?)(.*)$/.exec(text) ?? []
+  // 科学计数法（3.0e1）也是数；认不出来的话这一格会被悄悄跳过，写错的数就漏过去了
+  const [, digits, rest = ''] = /^([-+]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)(.*)$/.exec(text) ?? []
   if (digits === undefined || /^[-+~–—〜～到至/×÷·^=.:：,，]|^(?:万|亿|千|百|k\b|m\b|million|多|来|左右|以上|以下|%)/.test(rest)) return undefined
-  return { value: Number(digits), decimals: digits.split('.')[1]?.length ?? 0, rest }
+  const [mantissa, exp] = digits.split('e')
+  return { value: Number(digits), decimals: (mantissa!.split('.')[1]?.length ?? 0) - Number(exp ?? 0), rest }
 }
 /** 这一格写的是不是这根轴上的一个数：「10 斤小麦」「小麦 10 斤」「2 台机器」。 */
 function inlineOf(cell: string, axis: Named): Amount | undefined {

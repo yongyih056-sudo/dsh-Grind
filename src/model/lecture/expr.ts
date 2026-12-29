@@ -57,7 +57,8 @@ export function compileExpr(source: string): Fn {
       if (!eat(')')) fail('missing ")"')
       return inner
     }
-    const number = /^(\d+\.?\d*|\.\d+)/.exec(text.slice(at))
+    // 科学计数法：1e3、2.5e-4。e 后面没跟数字的（2e、2e-x）不算，留给后面的名字检查去报错
+    const number = /^(\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/.exec(text.slice(at))
     if (number) {
       at += number[0].length
       if (/[a-z(]/.test(text[at] ?? '')) fail(`write "*" between ${number[0]} and "${text[at]}"`)

@@ -43,6 +43,14 @@ describe('表和图对不上', () => {
     expect(check([cool, table([['时间（分钟）', '温度（度）'], ['0', '90'], ['5', '58'], ['10', '41'], ['20', '26']])])).toEqual([])
     expect(check([cool, table([['时间（分钟）', '0', '5', '10'], ['温度（度）', '90 度', '58 度', '60 度']])])).toHaveLength(1)
   })
+  it('科学计数法也是数：3.0e1 和 30 一样要对账，不能悄悄跳过', () => {
+    const line: Action = { type: 'plot', id: 'g', fn: '3*x', xMin: 0, xMax: 10, xLabel: 'time (s)', yLabel: 'dist (m)' }
+    const rows = (last: string): Action => table([['time (s)', 'dist (m)'], ['1', '3'], ['2', '6'], ['3', last]])
+    expect(check([line, rows('30')])).toHaveLength(1)
+    expect(check([line, rows('3.0e1')])).toHaveLength(1)
+    expect(check([line, rows('3e1')])).toHaveLength(1)
+    expect(check([line, rows('9.0e0')])).toEqual([])
+  })
   it('先画表再一格一格填，按填好的算', () => {
     const blank = table([['方案', '蛋糕（个/天）', '吐司（条/天）'], ['A', '0', '16'], ['B', '1', '15'], ['C', '2', '……?']])
     expect(check([cakes, blank, { type: 'fill', target: 't', row: 3, col: 3, values: ['12'] }])).toEqual([])

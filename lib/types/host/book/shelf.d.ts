@@ -1,7 +1,7 @@
 import type { FoundArticle } from '../../model/book/article.js';
 import type { FoundExam } from '../../model/book/exam.js';
 import type { Book, BookPage, Chapter, PageLine, Span } from '../../model/book/types.js';
-import type { Eyes } from './eyes.js';
+import { type Eyes } from './eyes.js';
 import type { Office } from './office.js';
 import { drawPdf } from './read.js';
 import type { ReadReply } from './read.js';

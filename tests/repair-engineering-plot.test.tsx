@@ -187,3 +187,37 @@ describe('U05 · 手写坐标、程序折线和表格用同一把尺', () => {
     expect(label('sin(pi*x)', 1, '(1, 0)')).toEqual([])
   })
 })
+
+describe('曲线上写了 y 的点也顺着线滑', () => {
+  let root: ReturnType<typeof createRoot>
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    setLocale('zh')
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+  })
+  afterEach(() => { act(() => root.unmount()); document.body.innerHTML = '' })
+  it('y 和曲线重合的算线上点：只沿横方向走；真离开曲线的仍能上下拖', () => {
+    const action = graph('x^2', -2, 2)
+    const points = [
+      { beat: -1, action: { type: 'point' as const, name: 'a', target: 'g', x: 1, y: 1 } },
+      { beat: -1, action: { type: 'point' as const, name: 'b', target: 'g', x: -1, y: 2 } },
+    ]
+    const item = { kind: 'plot' as const, at: 's1:0', action, points, beat: -1, curves: [], areas: [], planned: points.map(p => p.action) }
+    act(() => root.render(<PlotCard player={new LecturePlayer()} item={item} width={390} turn={turn} />))
+    const svg = document.querySelector('svg.dt2-wb-paper')!
+    const at = (name: string): string => svg.querySelector(`[data-dot="${name}"]`)!.getAttribute('data-at')!
+    const on = svg.querySelector('[data-dot="a"] [role=slider]')!
+    const off = svg.querySelector('[data-dot="b"] [role=slider]')!
+    expect(at('a')).toBe('1,1')
+    expect(on.getAttribute('aria-label')).toBe('自己拖拖看')
+    expect(off.getAttribute('aria-label')).toBe('自己拖拖看，上下左右都行')
+    act(() => { on.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })
+    expect(at('a')).toBe('1.08,1.1664')
+    act(() => { on.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
+    expect(at('a')).toBe('1.08,1.1664')
+    act(() => { off.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
+    const [bx, by] = at('b').split(',')
+    expect(bx).toBe('-1')
+    expect(Number(by)).toBeGreaterThan(2)
+  })
+})

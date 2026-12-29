@@ -9,7 +9,7 @@
  *   桥接脚本随插件发布，在 `lib/host/lecture/` 下（源码在 `src/host/lecture/bridge/`）。
  */
 import { spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -31,17 +31,49 @@ export const EDGE_VOICES = {
   'edge:yunxi': 'zh-CN-YunxiNeural',
 } as const
 const ALL_VOICES = [...CLOUD_VOICES, ...Object.keys(EDGE_VOICES)] as [string, ...string[]]
-const PYTHON = process.env.DSH_TTS_PYTHON || 'C:\\Users\\Obz\\.aside\\runtime\\python\\runtime\\python.exe'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_BRIDGE = join(HERE, 'edge-tts-bridge.py')
 const EDGE_TIMEOUT_MS = 25_000
+/**
+ * 跑桥的 python：DSH_TTS_PYTHON 优先，其次是这台机器上装好的那个（不在别的机器上就跳过），
+ * 最后找 PATH 上的 python / python3 / py。换台机器也能用。
+ */
+const PYTHONS: readonly string[] = [
+  ...(process.env.DSH_TTS_PYTHON ? [process.env.DSH_TTS_PYTHON] : []),
+  'C:\\Users\\Obz\\.aside\\runtime\\python\\runtime\\python.exe',
+  'python', 'python3', 'py',
+]
+
+function probe(cmd: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (ok: boolean): void => { if (!settled) { settled = true; resolve(ok) } }
+    let child: ReturnType<typeof spawn>
+    try {
+      child = spawn(cmd, ['-c', 'import edge_tts'], { stdio: 'ignore', windowsHide: true })
+    } catch {
+      finish(false)
+      return
+    }
+    const timer = setTimeout(() => { child.kill(); finish(false) }, 5000)
+    child.on('error', () => { clearTimeout(timer); finish(false) })
+    child.on('close', (code) => { clearTimeout(timer); finish(code === 0) })
+  })
+}
+let found: string | undefined
+let probing: Promise<string | undefined> | undefined
+/** 找第一个装了 edge_tts 的解释器；找到了记住。都没找到时下一次再找，装上以后不用重启。 */
+const python = (): Promise<string | undefined> => (found ? Promise.resolve(found) : (probing ??= (async () => {
+  for (const cmd of PYTHONS) if (await probe(cmd)) { found = cmd; return cmd }
+  return undefined
+})().finally(() => { probing = undefined })))
 
 /** 起 python 桥，stdin 送文本，stdout 收音频字节。 */
-function runBridge(args: readonly string[], text: string, timeoutMs: number): Promise<Buffer> {
+function runBridge(cmd: string, args: readonly string[], text: string, timeoutMs: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     let child: ReturnType<typeof spawn>
     try {
-      child = spawn(PYTHON, [...args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+      child = spawn(cmd, [...args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     } catch {
       reject(new SpeechError('failed'))
       return
@@ -57,8 +89,11 @@ function runBridge(args: readonly string[], text: string, timeoutMs: number): Pr
     child.stdin?.end(Buffer.from(text, 'utf8'))
   })
 }
-const edgeSpeak = (text: string, voice: string): Promise<Buffer> =>
-  runBridge([EDGE_BRIDGE, EDGE_VOICES[voice as keyof typeof EDGE_VOICES] ?? voice], text, EDGE_TIMEOUT_MS)
+const edgeSpeak = async (text: string, voice: string): Promise<Buffer> => {
+  const cmd = await python()
+  if (!cmd) throw new SpeechError('failed')
+  return runBridge(cmd, [EDGE_BRIDGE, EDGE_VOICES[voice as keyof typeof EDGE_VOICES] ?? voice], text, EDGE_TIMEOUT_MS)
+}
 
 const ENDPOINT = 'https://api.deepseek.com/v1/tools/tts'
 const KEY_NAME = 'DEEPSEEK_API_KEY'
@@ -114,6 +149,7 @@ function reasonOf(error: unknown): string {
 export class Speech {
   /** 同一句话正在合成时，后来的等同一份，不多花一份钱。 */
   readonly #pending = new Map<string, Promise<Buffer>>()
+  #noting: Promise<void> = Promise.resolve()
 
   constructor(readonly keys: Keys, private readonly send: typeof fetch = fetch, private readonly dir = join(tmpdir(), 'dsh-diagnostic-tutor-voice'), private readonly againMs = AGAIN_MS) {}
 
@@ -164,17 +200,22 @@ export class Speech {
     }
   }
 
-  async #note(line: Record<string, string | number>): Promise<void> {
-    await mkdir(this.dir, { recursive: true, mode: 0o700 })
-    const file = join(this.dir, LOG)
-    const before = (await readFile(file, 'utf8').catch(() => '')).split('\n').filter(Boolean)
-    await writeFile(file, `${[...before, JSON.stringify(line)].slice(-LOG_LINES).join('\n')}\n`, { mode: 0o600 })
+  #note(line: Record<string, string | number>): Promise<void> {
+    // 一次只写一条：两条同时读旧文件再各写各的，会丢行
+    this.#noting = this.#noting.then(async () => {
+      await mkdir(this.dir, { recursive: true, mode: 0o700 })
+      const file = join(this.dir, LOG)
+      const before = (await readFile(file, 'utf8').catch(() => '')).split('\n').filter(Boolean)
+      await writeFile(file, `${[...before, JSON.stringify(line)].slice(-LOG_LINES).join('\n')}\n`, { mode: 0o600 })
+    }).catch(() => undefined)
+    return this.#noting
   }
 
   async #keep(file: string, wav: Buffer): Promise<void> {
     await mkdir(this.dir, { recursive: true, mode: 0o700 })
-    await writeFile(`${file}.part`, wav, { mode: 0o600 })
-    await rename(`${file}.part`, file)
+    const draft = `${file}.${randomUUID()}.part`
+    await writeFile(draft, wav, { mode: 0o600 })
+    await rename(draft, file)
     const files = await Promise.all((await readdir(this.dir)).filter((name) => /^[0-9a-f]{40}\.(wav|mp3)$/.test(name)).map(async (name) => { const path = join(this.dir, name); const { size, mtimeMs } = await stat(path); return { path, size, mtimeMs } }))
     let total = files.reduce((sum, { size }) => sum + size, 0)
     for (const { path, size } of files.sort((a, b) => a.mtimeMs - b.mtimeMs)) {

@@ -13,7 +13,7 @@ import type { LecturePlayer } from '../player.js'
 import { useText } from '../text.js'
 import { blankDraft, DrawLayer, MineLayer, TurnBar, TurnNote, useTrying } from './guess.js'
 import type { Turn } from './guess.js'
-import { dotRooms, isFree, placeLabels, PlotDot, short, tracksOf } from './plot-dot.js'
+import { dotRooms, isFree, onCurve, placeLabels, PlotDot, short, tracksOf } from './plot-dot.js'
 import type { Held } from './plot-dot.js'
 import { endName, titleName } from './plot-names.js'
 import { ease, useProgress } from './progress.js'
@@ -92,7 +92,7 @@ export function PlotCard({ item, player, width, turn }: { readonly item: Extract
   }, [plot, others, marks, action, asked])
   const spots = placeLabels(plot, tracks, held, names)
   // 只用已经出现的点，避免拖动时提前泄露后续步骤。
-  const stops = [action.xMin, action.xMax, ...moves.filter(({ action: p }) => p.y === undefined).map(({ action: p }) => p.x)]
+  const stops = [action.xMin, action.xMax, ...moves.filter(({ action: p }) => onCurve(plot, p)).map(({ action: p }) => p.x)]
   if (action.xMin < 0 && action.xMax > 0) stops.push(0)
 
   const [trying, start] = useTrying(turn)
@@ -100,7 +100,7 @@ export function PlotCard({ item, player, width, turn }: { readonly item: Extract
   const [draft, setDraft] = useState(blank)
 
   const live = moves.length > 0 && drawn === 1 && settled
-  const sloped = tracks.find((track) => track.last.action.tangent && !isFree(track))
+  const sloped = tracks.find((track) => track.last.action.tangent && !isFree(plot, track))
   const slope = sloped && slopeAt(plot.fn, held[sloped.name]?.x ?? sloped.last.action.x, action.xMax - action.xMin)
 
   return (
@@ -127,7 +127,7 @@ export function PlotCard({ item, player, width, turn }: { readonly item: Extract
       {live && (
         <div className="dt2-wb-play">
           {slope !== undefined && Number.isFinite(slope) && <b>{copy.slope(short(slope))}</b>}
-          <span>{tracks.some(isFree) ? copy.dragFree : copy.dragHint}</span>
+          <span>{tracks.some((track) => isFree(plot, track)) ? copy.dragFree : copy.dragHint}</span>
           {Object.keys(held).length > 0 && <button type="button" className="dt2-btn-link" onClick={() => setMine({})}>{copy.dragReset}</button>}
         </div>
       )}

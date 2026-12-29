@@ -37,10 +37,10 @@ describe('板书文字', () => {
 })
 
 describe('算式', () => {
-  it.each([['x^2 - 2*x + 2', 3, 5], ['-x^2', 3, -9], ['2^3^2', 0, 512], ['sin(pi/2)*e^0', 0, 1], ['sigmoid(0)', 0, 0.5], ['1/(1+x)', 1, 0.5]])('%s', (source, x, y) => {
+  it.each([['x^2 - 2*x + 2', 3, 5], ['-x^2', 3, -9], ['2^3^2', 0, 512], ['sin(pi/2)*e^0', 0, 1], ['sigmoid(0)', 0, 0.5], ['1/(1+x)', 1, 0.5], ['1e3*x', 2, 2000], ['2.5e-4*x^2', 2, 0.001], ['3E2 + 1', 0, 301]])('%s', (source, x, y) => {
     expect(compileExpr(source)(x)).toBeCloseTo(y, 9)
   })
-  it.each(['2x', 'x +', 'alert(1)', 'constructor(x)', 'x.y', '(x', 'x;x', '__proto__', ''])('拒绝 %j', (source) => {
+  it.each(['2x', 'x +', 'alert(1)', 'constructor(x)', 'x.y', '(x', 'x;x', '__proto__', '', '2e', '2e+', '2e-x'])('拒绝 %j', (source) => {
     expect(() => compileExpr(source)).toThrow(/cannot read/)
   })
 })
