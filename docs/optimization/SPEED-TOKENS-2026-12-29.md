@@ -111,6 +111,8 @@ pnpm lint        → 0 warnings / 0 errors
 
 全量测试中 `lecture-cursor-model` 属性测试偶发一次失败；定位为参考模型在 `again` 后仍用旧 telling 的 `last` 段判断 `finishedAt`，产品逻辑没有变。已把参考模型限制在当前 telling（`seq >= from`），`PROPERTY_RUNS=1000` 通过。
 
+提交：`49463b4`（优化主体）+ `bff0de6`（去掉工具门控后未使用的 `teaching` 辅助函数）。私有仓库 `main` 与 `optimize/comprehensive-2026-12` 都在 `bff0de6`；CI run `52456911735` 的 ubuntu 22.19/24、windows 24、macos 24 四个 job 全部通过。本地 tag `v0.3.10` 指向 `bff0de6`，尚未推送（推 tag 才会触发 Release）。
+
 ## 8. 取舍与风险
 
 - **协议压缩删了示例，不是删规则**：讲课协议删了 Vague/Solid 导数示例、`What this looks like elsewhere` 整段、部分 Board actions 示例；论文协议删了部分示例和“作者错误”的展开说明。规则仍在，但模型看到的示范少了。若实际课堂发现某条规则被忽略，优先恢复对应示例，并同步调整预算。
