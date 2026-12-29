@@ -41,3 +41,15 @@ it('填了 API Key：和原来一样能选，写明从余额里扣', async () =>
   expect(ready).toMatchObject({ label: 'DeepSeek 语音（用你的余额）', locked: [false, false] })
   expect(ready.hint).toContain('余额')
 })
+
+it('列出 edge-tts 免费音色组，不填 API Key 也能选', async () => {
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ok: true, ready: false })))
+  setBoardPrefs({ voice: '' })
+  await act(async () => { root.render(<VoicePick locale="zh" />) })
+  const groups = [...box.querySelectorAll('optgroup')].map((one) => one.label)
+  expect(groups).toEqual(['电脑自带（免费）', 'edge-tts（免费·联网）', 'DeepSeek 语音（要先填 API Key）'])
+  const values = [...box.querySelectorAll('option')].map((one) => one.value)
+  for (const id of ['edge:xiaoxiao', 'edge:xiaoyi', 'edge:yunyang', 'edge:yunxi']) expect(values).toContain(id)
+  expect([...box.querySelectorAll('optgroup')][1]!.querySelectorAll('option').length).toBe(4)
+  expect([...[...box.querySelectorAll('optgroup')][1]!.querySelectorAll('option')].every((one) => !one.disabled)).toBe(true)
+})

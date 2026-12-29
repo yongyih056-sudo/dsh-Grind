@@ -210,3 +210,22 @@ describe('界面这边', () => {
     expect(events).toEqual([])
   })
 })
+
+describe('edge-tts 免费音色', () => {
+  it('收 edge: 音色，回 MP3；不认识的 edge 音色还是 400', async () => {
+    const spoken: string[] = []
+    const stub = { speak: async (_text: string, voice: string) => { spoken.push(voice); return wav() }, keys: { ready: async () => false, key: async () => undefined } }
+    const handler = createVoiceHandler(stub as never)
+    const call = async (body: unknown) => {
+      const res = { statusCode: 200, headers: {} as Record<string, string>, body: undefined as unknown, setHeader(name: string, value: string) { this.headers[name] = value }, end(value: unknown) { this.body = value } }
+      const req = Object.assign((async function* () { yield Buffer.from(JSON.stringify(body)) })(), { method: 'POST', url: `${VOICE_PREFIX}/speak` })
+      await handler(req as never, res as never, {} as never)
+      return res
+    }
+    const edge = await call({ text: '你好', voice: 'edge:xiaoxiao' })
+    expect(edge.statusCode).toBe(200)
+    expect(edge.headers['content-type']).toBe('audio/mpeg')
+    expect((await call({ text: '你好', voice: 'edge:nope' })).statusCode).toBe(400)
+    expect(spoken).toEqual(['edge:xiaoxiao'])
+  })
+})
