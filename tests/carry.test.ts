@@ -9,6 +9,7 @@ import * as storageJson from '@deepseek-ai/dsh-storage-json'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { openCourseStore } from '../src/host/course/store.js'
+import { openLectureStore } from '../src/host/lecture/store.js'
 import { openDtutorStore } from '../src/host/store.js'
 import { openStudy } from '../src/host/study.js'
 import type { StudySides } from '../src/host/study.js'
@@ -27,8 +28,9 @@ async function open(forget?: (id: string) => Promise<void>, dir?: string, extra:
   await ctx.plugin(storageJson, { root })
   await ctx.plugin(storageDomain, { backend: 'json' })
   const course = await openCourseStore(ctx.storageDomain, undefined)
-  const study = await openStudy(ctx.storageDomain, { tutor: await openDtutorStore(ctx.storageDomain), lecture: undefined, course, running: () => false, ...(forget ? { forget } : {}), ...extra })
-  return { root, course, study, stop }
+  const lecture = await openLectureStore(ctx.storageDomain)
+  const study = await openStudy(ctx.storageDomain, { tutor: await openDtutorStore(ctx.storageDomain), lecture, course, running: () => false, ...(forget ? { forget } : {}), ...extra })
+  return { root, course, lecture, study, stop }
 }
 const ids = (study: Awaited<ReturnType<typeof open>>['study']) => study.topics().map(({ sessionId }) => sessionId)
 const course = { kind: 'short', topic: '导数', locale: 'zh' } as const
@@ -103,4 +105,18 @@ it('复制期间源被改写：搬移作废，源保留，目标清掉', async (
   await expect(study.carry('a', 'b', async () => {})).rejects.toThrow('the source changed while copying')
   expect(ids(study)).toEqual(['a'])
   expect(store.has('b')).toBe(false)
+})
+
+it('删掉后彻底清理和回答同时发生：不会留下半份', async () => {
+  const { lecture, study } = await open()
+  await lecture.start({ sessionId: 'a', topic: 't', locale: 'en' })
+  await lecture.addSegment('a', {
+    kind: 'lesson', title: 'q', last: false, replan: undefined,
+    steps: [{ say: 'q' }, { say: 'pick', do: { type: 'ask', question: 'pick', options: ['A', 'B'], answer: 'A', replies: ['yes', 'no'] } }],
+  })
+  await study.remove('a')
+  const results = await Promise.allSettled([study.erase('a'), lecture.setReply('a', 's1', 'A')])
+  expect(results.some((one) => one.status === 'fulfilled')).toBe(true)
+  expect(lecture.has('a')).toBe(false)
+  expect(study.topics()).toEqual([])
 })
