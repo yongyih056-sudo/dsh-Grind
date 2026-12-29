@@ -37,6 +37,8 @@ pnpm build
 | `pnpm typecheck` | 检查 TypeScript 类型 |
 | `pnpm lint` | 用 oxlint 检查 `src`、`tests`、`tools` |
 | `pnpm test` | 运行单元测试 |
+| `pnpm test:node` | 只跑 Node 环境的测试（不含 jsdom 界面测试） |
+| `pnpm test:jsdom` | 只跑 jsdom 环境的界面测试 |
 | `pnpm build` | 构建宿主端和客户端，产物写入 `lib/` |
 | `pnpm clean` | 清掉 `lib/`，不重新构建 |
 | `pnpm test:properties` | 只跑 `tests/property/` 下的属性测试 |

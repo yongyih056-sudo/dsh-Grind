@@ -112,6 +112,8 @@
     "pretest": "pnpm build",
     "prepack": "pnpm build",
     "test": "vitest run",
+    "test:node": "vitest run --project node",
+    "test:jsdom": "vitest run --project jsdom",
     "test:properties": "vitest run tests/property",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && node tools/ci/check-release.mjs && node tools/ci/check-community.mjs",
     "bench": "pnpm build && node tools/bench/numbers.mjs && node tools/bench/state.mjs"
