@@ -54,7 +54,7 @@ const CLIENT_EXTERNALS = [
 /** 存成文件的课只带讲课时用得到的三张小头像、五张反应和方框里的小图。封面由界面挑好那一张一起放进去，别的画不带，文件才不会太大。 */
 const onlyFaces = {
   name: 'only-faces',
-  load: (id: string) => (/\/ui\/art\/(?!(?:tutor-(?:calm|talk|think)|(?:react|thing)-\w+)\.webp)[\w-]+\.webp$/.test(id) ? { code: "export default ''", moduleType: 'js' as const } : null),
+  load: (id: string) => (/\/ui\/art\/(?!(?:tutor-(?:calm|talk|think)|(?:react|thing)-\w+)\.webp)[\w-]+\.webp$/.test(id.replaceAll('\\', '/')) ? { code: "export default ''", moduleType: 'js' as const } : null),
 }
 
 /**

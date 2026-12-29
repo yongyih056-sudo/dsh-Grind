@@ -1,5 +1,5 @@
 /** 删掉一个主题：先留 30 天，能原样放回来；到了日子才真的没有，而且只没有它自己的。 */
-import { chmod, readdir } from 'node:fs/promises'
+import { readdir, rm, writeFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { COURSE_PREFIX } from '../src/host/course/http.js'
@@ -34,8 +34,8 @@ const all = async (it: Started) => (await it.call(`${STUDY_PREFIX}/topics`)).bod
 const course = async (it: Started) => (await it.call(`${COURSE_PREFIX}/state?sessionId=a`)).body.view
 const board = async (it: Started) => (await it.call(`${LECTURE_PREFIX}/state?sessionId=${lessonKey('a', 'l1')}`)).body.view
 const recall = async (it: Started) => (await it.call(`${STUDY_PREFIX}/recall`)).body.cards as unknown[]
-/** 磁盘上还留着哪个对话的东西。 */
-const files = async (root: string): Promise<string[]> => (await readdir(root, { recursive: true })).filter((path) => path.endsWith('.json'))
+/** 磁盘上还留着哪个对话的东西。路径统一用 `/`，Windows 的反斜杠不影响下面的断言。 */
+const files = async (root: string): Promise<string[]> => (await readdir(root, { recursive: true })).map((path) => path.replaceAll('\\', '/')).filter((path) => path.endsWith('.json'))
 
 describe('删掉和放回来', () => {
   it('这个对话正忙着学习者自己的别的事，删课不打断它', async () => {
@@ -108,11 +108,13 @@ describe('删掉和放回来', () => {
   it('没存成就不算删掉', async () => {
     const it = await learned()
     const dir = `${it.root}/${(await readdir(it.root, { recursive: true })).find((path) => /dtstudy.*sessions$/.test(path))}`
-    await chmod(dir, 0o500)
+    // chmod 不能把 Windows 的目录变成不可写。把目录换成同名普通文件，各平台写记录都会失败。
+    await rm(dir, { recursive: true, force: true })
+    await writeFile(dir, 'not a directory')
     try {
       expect((await go(it, 'remove')).status).toBe(500)
       expect((await it.sees(it.a)).tools).not.toEqual([])
-    } finally { await chmod(dir, 0o700) }
+    } finally { await rm(dir, { recursive: true, force: true }) }
   })
 })
 

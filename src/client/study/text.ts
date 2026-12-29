@@ -8,9 +8,8 @@ import type { Subject } from '../ui/cover.js'
 const zh = {
   home: '主页', trail: '现在在哪', backTo: (where: string) => `回到「${where}」`, sampleFrom: '刚才的主题', switchLabel: '怎么学', returnToBoard: '回到白板', returnToBoardHint: '回到刚才学的地方', show: { board: '看白板', chat: '看对话' }, openChat: '打开对话', closeChat: '收起对话',
   about: {
-    open: '关于和交流', close: '关闭', group: '微信群「DSH-Grind」', codeAlt: '微信群「DSH-Grind」的二维码', scan: '用微信扫一扫进群，问问题、说想法都行。', until: '微信群码 7 天一换，这张在 2027 年 1 月 4 日前有效。',
-    ended: '这一版带的群码过期了。最新的放在 GitHub 上。', newCode: '看最新的群码', trouble: '碰到毛病', troubleNote: '群里消息容易被冲走，要修的毛病写在 GitHub 上，能带张截图最好。', issue: '反馈问题', changes: '更新记录',
-    fresh: (version: string) => `有新版 ${version}`, updateNow: '更新', updateAgain: '再试一次', reload: '重新打开页面', howTo: '看更新步骤',
+    open: '设置', close: '关闭',
+    fresh: (version: string) => `有新版 ${version}`, updateNow: '更新', updateAgain: '再试一次', reload: '重新打开页面',
     updated: (version: string) => `已经更新到 ${version}`, updateNote: '先上完这节课再更新。更新时页面会短暂关闭，按提示重新打开 DSH。课程保存在本机。', updateByHand: '你的 DSH 不能在这里直接更新，要到「插件」页装新的。',
     update: { unknown: '还没收到更新结果', running: '正在更新', restart: '装好了，重开 DSH 就换上', failed: '没更新成', gone: '没更新成，旧版也没装回来' },
     updateNotes: { unknown: '请到「插件」页检查版本。安装还在进行时不要重复点更新。', running: '先别关 DSH。', done: '不用重开 DSH，学过的课都在。', restart: '要完全退出再打开：Mac 按 Command + Q；Windows 在屏幕右下角右键点 DSH 的图标，选退出。', failed: '请到「插件」页检查版本。如果还是旧版，等网络稳定后再试。', gone: '学过的课都还在。到「插件」页填 dsh-grind，重新装一次就好。' },
@@ -73,9 +72,8 @@ type StudyCopy = typeof zh
 const en: StudyCopy = {
   home: 'Home', trail: 'Where you are', backTo: (where) => `Back to ${where}`, sampleFrom: 'Your topic', switchLabel: 'How to learn', returnToBoard: 'Back to the board', returnToBoardHint: 'Back to where you were', show: { board: 'Board', chat: 'Chat' }, openChat: 'Show chat', closeChat: 'Hide chat',
   about: {
-    open: 'About and community', close: 'Close', group: 'WeChat group “DSH-Grind”', codeAlt: 'QR code of the WeChat group “DSH-Grind”', scan: 'Scan it in WeChat to join. The chat is mostly in Chinese.', until: 'WeChat replaces group codes every 7 days. This one works until January 4, 2027.',
-    ended: 'The group code in this version has expired. The latest one is on GitHub.', newCode: 'See the latest code', trouble: 'Something wrong?', troubleNote: 'Chat messages get buried, so please report problems on GitHub, with a screenshot if you can.', issue: 'Report a problem', changes: 'Change log',
-    fresh: (version) => `Version ${version} is out`, updateNow: 'Update', updateAgain: 'Try again', reload: 'Reload', howTo: 'How to update',
+    open: 'Settings', close: 'Close',
+    fresh: (version) => `Version ${version} is out`, updateNow: 'Update', updateAgain: 'Try again', reload: 'Reload',
     updated: (version) => `Updated to ${version}`, updateNote: 'Finish your lesson first. This page may close briefly. Restart DSH if asked. Your courses stay on this device.', updateByHand: 'Your DSH can’t update it from here. Install the new version on the Plugins page.',
     update: { unknown: 'No update result yet', running: 'Updating', restart: 'Installed. Restart DSH to use it', failed: 'The update didn’t work', gone: 'The update didn’t work, and the old version is gone too' },
     updateNotes: { unknown: 'Check the version on the Plugins page. If the installation is still running, let it finish.', running: 'Don’t quit DSH yet.', done: 'No need to restart DSH. Your courses are all here.', restart: 'Quit DSH completely and open it again: Command + Q on a Mac; on Windows, right-click the DSH icon at the bottom right of the screen and choose Quit.', failed: 'Check the version on the Plugins page. If the old version is still installed, try again later.', gone: 'Your courses are safe. On the Plugins page, enter dsh-grind and install it again.' },
