@@ -259,7 +259,6 @@ export function createRegistry(
 ): Pick<ToolRegistry, 'get' | 'getAll'> {
   const lectures = new WeakMap<ScopeKey, string>()
   const refresh = (agent: Agent): void => { const id = String(agent.id); if (store.has(id) || course?.has(id)) lectures.set(agent, id); else lectures.delete(agent) }
-  const teaching = (scope: ScopeKey): boolean => { const id = lectures.get(scope); return id !== undefined && isActive(id) }
   // 课程还在摸底/排课时，白板工具用不上；等学习者确认路线后再出现，省掉每轮的工具定义。
   const teachable = (scope: ScopeKey): boolean => {
     const id = lectures.get(scope)
