@@ -152,3 +152,11 @@
 - `POST /photos` 仍整包读进内存；`scans` 里 `draw` 与 `learn` 并发写同一页只是不互相踩。
 - 复习/排课算法里可能还有边界（时区、跨天）没系统测过。
 - 教学效果层面仍无真实学习者验证。
+
+## 2026-12-30 · 第 2 轮收尾（日子边界 + 推送安装验证）
+
+- 补 `tests/day-boundary.test.ts`（8 条）：`dayDate` 跨闰日/跨月/跨年、`dayDate`↔`dayNumber` 800 天往返、`localDay` 午夜前后、`daysKept` 在 29 / 29.999 / 30 / 31 天的边界与坏时间、`turnAfter` 五档间隔、`dueToday`（含今天不含明天）与 `comingUp`（含第 7 天不含第 8 天）、同日到期答错优先。检查未发现这些函数有缺陷（日期运算统一按 UTC 解析，`localDay` 只取本机年月日）。
+- 已推送 fork `main` 到 `7fde7e8`（含第 1 轮、第 2 轮、日子边界测试）。
+- 已用 DSH 自带 pnpm 重装到 profile：`github:yongyih056-sudo/dsh-Grind#7fde7e8455237a4cbf86e2a1f24d0d794610dfe4`，`node_modules/dsh-grind` 0.4.2。
+- 装好后的副本实测：`lib/host/book/replace.js`、`lib/host/lecture/edge-tts-bridge.py` 在；表格对账 `3×10^1`/`30` 报错、`9` 不报；`update.view()` 返回 `{current:'0.4.2', latest:null, able:true}`（fork 版本号没变所以不提示新版，也不再去问 npm）；edge-tts 从已装副本合成成功（9792 字节 MP3，约 3.1 秒）。DSH 已重启（5 个进程）。
+- profile 备份：`package.json.bak-20261230-1140`、`pnpm-lock.yaml.bak-20261230-1140`。
