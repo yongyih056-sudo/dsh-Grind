@@ -101,3 +101,16 @@ DTUTOR_E2E_ROOT=/tmp/dtutor-learn node tools/e2e/learn-walk.mjs
 白板上贴过的照片，和「能不能去网上找图」的开关，放在 DSH 数据目录下的 `diagnostic-tutor` 文件夹里。你放进来的教材在这里面的 `books` 文件夹。
 
 v2 与 v1 的数据不兼容，也不会迁移 v1 数据。
+
+## 发布更新
+
+装过的人会在主页「设置」里看到「有新版 x.y.z」（更新检查只问 `yongyih056-sudo/dsh-Grind` 的 `main`，不连 npm）。发一版：
+
+1. 抬高 `package.json` 的 `version`（必须比已装的大，插件只比版本号，不看提交新旧）。
+2. `pnpm build`。
+3. **把新生成的 `lib/` 文件强制加进 git**：`lib/` 在 `.gitignore` 里，新出现的产物（如 `lib/art/`、`lib/host/art.js`、`lib/host/lecture/neutts-bridge.py`）不加就会漏，GitHub 装的副本缺文件会 `Not running`：
+   `git ls-files --others --ignored --exclude-standard lib | grep -v '\.map$' | xargs -d '\n' git add -f`
+4. 提交、推到 `main`（`git push mine private-0.4.2:main`，或切到 `main` 后 push）。
+5. 想给离线安装用就 `pnpm pack`，把 `.tgz` 放到发布处。
+
+更新时：从 GitHub 地址装的走 DSH 的 `updateBundle` 按新提交换；用 `.tgz` 装的会先移除再从 GitHub 地址装（DSH 的 pnpm 要走代理时，在 profile 目录的 `.npmrc` 写 `proxy=` / `https-proxy=`）。
