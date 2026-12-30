@@ -182,3 +182,11 @@
 - 保留不动的：`SHARED_FORMAT = 'dsh-grind-course'`（已分享的课程文件格式，改了旧文件读不了）、`NOTICE`/授权署名与插画出处（许可要求）、内部 id `diagnostic-tutor*`（路由与本地数据目录，改了旧数据找不到）。
 - 效果：npm 上的官方 `dsh-grind` 与本包不是同一个名字，DSH 的更新按钮也只会去 `yongyih056-sudo/dsh-Grind` 的新提交；上游更新再也套不到这份上。
 - 版本号仍是 `0.4.2`（fork 发新版时抬 `package.json` 的 version 即可触发更新提示）。
+
+### 第 3 轮实测：DSH 0.4.0-rc.2 的侧栏入口与安装方式
+
+- **侧栏入口默认固定**：读 DSH `ui-sidebar` 源码，`createPanelPins()` 初始 `unpinned: []`（全部固定），只在内存里、插件重载即重置。插件运行后左栏直接有「学习」（英文界面 Learn），行尾有「Unpin … from sidebar」。所以 ② 不需要改 DSH；入口缺失的原因是插件本身没在跑（见下）。
+- **git-spec 安装的包在 DSH 里起不来**：用 `pnpm add github:yongyih056-sudo/dsh-Grind#<sha>` 装进 profile（无论包名是 `@yongyih056/dsh-grind` 还是改成不带 scope 的临时名），DSH 插件页里组件一直是 `Not running`（fiber 为 null，客户端的 `client.js` 也没进 `/plugins/??…` 合并请求），侧栏自然没有「学习」。同一份代码用 `pnpm pack` 打成 tgz、`pnpm add file:…tgz` 装 → 组件 `Running`，侧栏「学习」出现且已固定。结论：这台 DSH（0.4.0-rc.2）对 git spec 装的 bundle 加载有问题，分发改用 tgz。
+- **DSH 插件页的 GitHub 地址安装**：填仓库地址后连接检查 5 秒超时（本机直连 github.com 不稳），本网络下走不通；tgz 安装可用。
+- **最终状态**：profile 依赖 `@yongyih056/dsh-grind: file:D:/ARN/dist/yongyih056-dsh-grind-0.4.2.tgz`，`dsh.profile.bundles` 末位 `@yongyih056/dsh-grind`；插件页组件 `diagnostic-tutor @yongyih056/dsh-grind Running`，左栏「学习」已固定。profile 备份：`package.json.bak-20261230-1210` / `-1240`、`pnpm-lock.yaml.bak-20261230-1210`。
+- 说明：tgz 由 `pnpm pack` 从 `main@08ef382` 打出，放在 `D:/ARN/dist/`；以后 fork 发版照这个流程：抬 version → `pnpm pack` → 装 tgz。
