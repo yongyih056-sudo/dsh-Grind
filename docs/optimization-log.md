@@ -86,3 +86,65 @@
 - `scans.ts` 里 `draw` 与 `learn` 并发写同一页只是改成不互相踩，没有串行化。
 - 更新检查指向 npm 官方包的问题（fork 用户点「更新」会被换回官方版）待用户选方案。
 - 教学效果层面还没做真实学习者验证（本轮只覆盖程序可计算的事实）。
+
+## 2026-12-30 · 第 2 轮（起点 `6cd79cc`）
+
+两个只读研究 agent 分别审计了「学习记录 / 课程存储」和「讲座播放与渲染」，我逐条复核后实现并补测试。
+
+### 发现与改动
+
+#### 1. 更新检查认识 fork：不会再把 fork 换回 npm 官方版（`src/host/update.ts`）
+- **依据**：`update.ts` 只查 npm 的 `dsh-grind`，从 `github:yongyih056-sudo/dsh-Grind#<提交>` 装的人点「更新」会被 `removeBundle` + `installBundle('dsh-grind@新版')` 换成官方版，edge-tts 就丢了；自己的仓库发新版也收不到提示。
+- **改动**：安装来源含 `yongyih056-sudo/dsh-Grind` 时改走 `askFork`：读 GitHub `commits/main` 拿完整 sha，再读那个提交的 `package.json` 拿版本号；点更新用 `updateBundle(NAME, version, { spec: 'github:yongyih056-sudo/dsh-Grind#<sha>' })` 按新提交升级。连不上当没有新版，不退回官方源；宿主没有 `updateBundle` 就不给更新按钮。官方源安装的路径不变。
+- **注意**：版本号比大小还是看 `package.json#version`——fork 加了提交要把 version 往上抬，别人才能收到提示。
+- **验证**：`tests/update.test.ts` 新增 3 条（fork 有新版 → 用 spec 升级、不碰 remove/install；fork 没新提交而 npm 有新版 → 不提示不动；缺 `updateBundle` → `able=false`），14/14 通过。
+
+#### 2. 表格对账认 `3×10^4`、`3×10⁴`、`3·10^{4}`、`10⁴`、`$3\times10^{4}$`（`src/model/lecture/check-numbers.ts`）
+- **依据**：第 1 轮只认 `3e4`；教科书里常见的乘 10 的写法仍被当成「认不出的数」整格跳过，写错的数漏检。
+- **改动**：`flat()` 前加 `sci()`：先把 `10` 后的上标数字换成 `^n`，把 `a×10^n`、`a·10^n`、`a*10^n`、`10^n`（含 `{}` 和 TeX 的 `\times`/`\cdot`）换成 `aen`/`1en`。
+- **验证**：`tests/lecture/numbers.test.ts` 新增 10 个写法（对/错各 5），33/33 通过。
+
+#### 3. 学习记录写盘串行化，写失败不再装作成功（`src/host/study.ts`、`src/host/http-study.ts`）
+- **依据**：`Study` 没有写队列（`DtutorStore`、`CourseStore` 都有）。`during()` 不 await 的 `enter()` 和 `remove()` 交错时，后写的旧记录把 `deletedAt` 盖掉，删掉的主题重启后复活；`#save` 吞掉写盘错误，界面显示改了但重启就没了。
+- **改动**：加 `#serial` 队列，`enter`/`arrange`/`remove`/`restore` 都在队列里按最新状态计算并写盘；`enter` 的「导师忙时这一轮照旧」仍在入队前同步记下，不改变当轮行为。`#save` 换成 `#write`：先改内存（马上生效），写失败回滚内存并抛错；`POST /open`、`POST /arrange` 失败回 500 `the change could not be saved`，`during()` 记 `onSaveError`。
+- **验证**：`tests/carry.test.ts` 新增「删掉的同时还在记 / 置顶，重启后仍是删掉的」；`study.test.ts` 11/11 连跑 3 次稳定，`carry`/`recall` 一起 22/22。
+
+#### 4. 回顾卡片：删/搬排进答题队列，换对话核对把卡片算进去（`src/host/recall.ts`、`src/host/study.ts`、`src/host/index.ts`）
+- **依据**：`Recall.forget`/`carry` 绕过 `#queue`，和 `answer()` 交错时删掉的卡片会被答题后写回来成孤儿；`Study.carry` 的 `look()` 只比讲课、课程、诊断三样，卡片没抄齐也标 `carried: true` 然后删原课。
+- **改动**：`forget`/`carry` 与 `answer` 共用一条队列；新增 `Recall.snapshot(sessionId)`（该对话的卡片按编号排），`StudySides.recallView` 接上，`look()` 把它一起比。
+
+#### 5. 加课不会再让日子倒着走（`src/model/course/add.ts`）
+- **依据**：新课插在「已上过的课」前面时，前面没上的课一直累加 shift，会排到后面那节已上过的课之后（复现：`l1@1 l2@3 l3@4 l4@5`，`l4` 已上，`l1` 后加一节 day 4 → `l3@6` 排在 `l4@5` 后面）。
+- **改动**：往后挪时以「后面最近的那节已上过的课」的日子为上限。
+- **验证**：`tests/course-add.test.ts` 新增一条（含单调性断言），9/9 通过。
+
+#### 6. 讲座恢复：记录的那一步不在了，不再回到空板从头开始（`src/client/lecture/player.ts`）
+- **依据**：`load()` 第一次带 `cursor` 时，`cursor` 的段落或步骤找不到（导师重排、段落删了）会让 `active = -1`、`shown = 0`，重开就是空板。
+- **改动**：依次退到「那一段的最后一步」→「板子上最后一样东西」→「第 0 步」。
+- **验证**：`tests/lecture/player.test.ts` 新增 2 条，37/37 通过。
+
+#### 7. 电路工作台：电阻/电压的滑块能往上拖了（`src/client/circuit/workpad.tsx`）
+- **依据**：滑块 `max = min(上限, max(2*base, value, 1e-5))`，当值已经比 `2*base` 大时 `max === value`，滑块卡在最右端只能往下拖；精确值只能用数字框改。
+- **改动**：`max` 取 `max(2*base, 2*value, …)`。
+
+#### 8. 无障碍：滑块公布合法的取值范围
+- `views/ray.tsx` 瞄准（−88…178）、`views/molecule.tsx` 夹角（0…360）、`views/plane.tsx` 向量 x（−100…100）、`views/guess.tsx` 画线 y（图的下界…上界）补上 `aria-valuemin`/`aria-valuemax`，之前 `aria-valuenow` 会超出默认的 0–100。
+
+### 复核后驳回的两条报告
+
+- 「`plot-dot.tsx` 键盘吸附取最远的停点」：源码是 `right * (v - best) < 0`（取最近），现有 U21 测试覆盖，未改。
+- 「`part-end` 时上一步按钮带 ← 提示但无效」：`controls.tsx` 的 `part-end` 分支不渲染那个按钮；`paused` + `yours` 时 ← 有效，未改。
+
+### 验证记录（本轮结束时）
+
+- `pnpm typecheck`：通过；`pnpm build`：通过（426 个实验）。
+- 全量测试（`--testTimeout=20000 --maxWorkers=4`）：350 个文件 349 通过；4386 条 4384 通过、2 失败——仍是 `tests/remove.test.ts` 的两条 chmod 断言（Windows 官方基线既有）。
+- `tests/structure.test.ts` 9/9（`player.ts` 压在 400 行内）。
+
+### 仍未解决 / 下一轮方向
+
+- `Study.carry` 自身的 `#put` 不在 `#serial` 队列里（搬迁由 `move-in` 串行发起，暂未发现交错路径）。
+- `save-notes.ts` 的 `createIfAbsent` 遇 `FS_ALREADY_EXISTS` 会中止整轮命名循环（报告里标为未验证，未改）。
+- `POST /photos` 仍整包读进内存；`scans` 里 `draw` 与 `learn` 并发写同一页只是不互相踩。
+- 复习/排课算法里可能还有边界（时区、跨天）没系统测过。
+- 教学效果层面仍无真实学习者验证。

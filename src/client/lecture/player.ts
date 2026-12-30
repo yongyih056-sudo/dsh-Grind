@@ -115,10 +115,9 @@ export class LecturePlayer {
     for (const [id, anchor] of anchorsFor(segments, this.#anchors, activeKey ?? (cursor && `${cursor.segmentId}:${cursor.step}`))) { this.#anchors.set(id, anchor); this.#hooks.onAnchor?.(id, anchor) }
     this.#order = orderBeats(segments, this.#anchors, shownKeys)
     if (first && cursor) {
-      const at = this.#order.findIndex(({ key }) => key === `${cursor.segmentId}:${cursor.step}`)
-      this.#active = at
-      this.#shown = at + 1
-      if (at >= 0) this.#settle(at)
+      // 记录的那一步不在了（导师重排过、段落删了）：退到那一段最后一步，整段没了就退到板子上最后一样东西
+      const at = [this.#order.findIndex(({ key }) => key === `${cursor.segmentId}:${cursor.step}`), this.#order.findLastIndex(({ key }) => key.startsWith(`${cursor.segmentId}:`)), this.#order.findLastIndex(({ key }) => shownKeys.has(key)), this.#order.length > 0 ? 0 : -1].find((n) => n >= 0)!
+      this.#active = at; this.#shown = at + 1; if (at >= 0) this.#settle(at)
     } else {
       this.#active = this.#order.findIndex(({ key }) => key === activeKey)
       this.#shown = this.#order.reduce((last, { key }, index) => (shownKeys.has(key) ? index + 1 : last), 0)

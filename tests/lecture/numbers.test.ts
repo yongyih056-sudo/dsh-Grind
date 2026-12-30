@@ -109,3 +109,12 @@ describe('各科常见的课', () => {
     if (wrong) expect(check(wrong).join()).toContain('disagree')
   })
 })
+
+describe('科学计数法的其它写法', () => {
+  it('3×10^4、3×10⁴、3·10^{4}、10⁴ 和 3e4 一样要对账', () => {
+    const line: Action = { type: 'plot', id: 'g', fn: '3*x', xMin: 0, xMax: 10, xLabel: 'time (s)', yLabel: 'dist (m)' }
+    const rows = (last: string): Action => table([['time (s)', 'dist (m)'], ['1', '3'], ['2', '6'], ['3', last]])
+    for (const wrong of ['3×10^1', '3×10¹', '3·10^{1}', String.raw`$3\times10^{1}$`, '30']) expect(check([line, rows(wrong)]), wrong).toHaveLength(1)
+    for (const right of ['9×10^0', '9×10⁰', '9·10^{0}', String.raw`$9\times10^{0}$`, '9']) expect(check([line, rows(right)]), right).toEqual([])
+  })
+})

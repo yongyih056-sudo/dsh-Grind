@@ -491,3 +491,20 @@ describe('先看运动，抵达后才讲对照', () => {
     player.dispose()
   })
 })
+
+describe('恢复到上次的地方', () => {
+  it('记录的那一步不在了：退到那一段的最后一步，不从头开始', () => {
+    const player = new LecturePlayer({})
+    player.setVoice(new FakeVoice())
+    player.load([seg(1, [step('一。', write('a')), step('二。', write('b')), step('三。')])], { segmentId: 's1', step: 9 })
+    expect(player.getView().active).toBe(2)
+    expect(player.getView().beats).toHaveLength(3)
+  })
+  it('整段都没了：板子上留着最后讲过的东西，不是空板', () => {
+    const player = new LecturePlayer({})
+    player.setVoice(new FakeVoice())
+    player.load([seg(1, [step('一。', write('a')), step('二。', write('b'))])], { segmentId: 's9', step: 0 })
+    expect(player.getView().beats.length).toBeGreaterThan(0)
+    expect(player.getView().active).toBeGreaterThanOrEqual(0)
+  })
+})

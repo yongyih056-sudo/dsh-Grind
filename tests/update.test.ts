@@ -103,3 +103,40 @@ it('重新确认时更换了版本，不安装没有显示给用户的版本', a
   expect((await updates.start()).latest).toBe('0.3.5')
   expect(host.removeBundle).not.toHaveBeenCalled()
 })
+
+it('从自己的仓库装的：去自己的仓库问新版，按新提交升级，不换成 npm 官方版', async () => {
+  const sha = 'a'.repeat(40)
+  const source = 'github:yongyih056-sudo/dsh-Grind#0fa1e24a2c35c19e0dfc59c6faf7cbf357abbda1'
+  const host = { listBundles: async () => [{ name: 'dsh-grind', installed: true, enabled: true, removable: true, source, update: 'git' }], updateBundle: vi.fn(async () => ({ result: ok })), removeBundle: vi.fn(async () => ok), installBundle: vi.fn(async () => ok) }
+  const ask = vi.fn(async () => ({ version: '0.9.9', registry: 'https://r/' }))
+  const askFork = vi.fn(async () => ({ version: '0.4.3', spec: `github:yongyih056-sudo/dsh-Grind#${sha}` }))
+  const updates = createUpdates(() => host as never, () => {}, { current: '0.4.2', ask, askFork, state: { phase: 'idle' } as never })
+  expect(await updates.view()).toEqual({ current: '0.4.2', latest: '0.4.3', phase: 'idle', able: true })
+  expect(ask).not.toHaveBeenCalled()
+  await updates.start()
+  await vi.waitFor(async () => expect((await updates.view()).phase).toBe('idle'))
+  expect(host.updateBundle).toHaveBeenCalledWith('dsh-grind', '0.4.3', { spec: `github:yongyih056-sudo/dsh-Grind#${sha}` })
+  expect(host.removeBundle).not.toHaveBeenCalled()
+  expect(host.installBundle).not.toHaveBeenCalled()
+})
+
+it('从自己的仓库装的、仓库没新提交：npm 官方再新也不提示、不动', async () => {
+  const source = 'github:yongyih056-sudo/dsh-Grind#0fa1e24a2c35c19e0dfc59c6faf7cbf357abbda1'
+  const host = { listBundles: async () => [{ name: 'dsh-grind', installed: true, enabled: true, removable: true, source, update: 'git' }], updateBundle: vi.fn(), removeBundle: vi.fn(), installBundle: vi.fn() }
+  const ask = vi.fn(async () => ({ version: '0.9.9', registry: 'https://r/' }))
+  const askFork = vi.fn(async () => ({ version: '0.4.2', spec: `github:yongyih056-sudo/dsh-Grind#${'b'.repeat(40)}` }))
+  const updates = createUpdates(() => host as never, () => {}, { current: '0.4.2', ask, askFork, state: { phase: 'idle' } as never })
+  expect((await updates.view()).latest).toBe(null)
+  expect((await updates.start()).phase).toBe('idle')
+  expect(ask).not.toHaveBeenCalled()
+  expect(host.updateBundle).not.toHaveBeenCalled()
+})
+
+it('从自己的仓库装的、宿主没有按提交升级的接口：不给更新按钮，也不退回官方版', async () => {
+  const source = 'github:yongyih056-sudo/dsh-Grind#0fa1e24a2c35c19e0dfc59c6faf7cbf357abbda1'
+  const host = { listBundles: async () => [{ name: 'dsh-grind', installed: true, enabled: true, removable: true, source, update: 'git' }], removeBundle: vi.fn(async () => ok), installBundle: vi.fn(async () => ok) }
+  const updates = createUpdates(() => host as never, () => {}, { current: '0.4.2', askFork: async () => ({ version: '0.4.3', spec: `github:yongyih056-sudo/dsh-Grind#${'c'.repeat(40)}` }), state: { phase: 'idle' } as never })
+  expect((await updates.start()).able).toBe(false)
+  expect(host.removeBundle).not.toHaveBeenCalled()
+  expect(host.installBundle).not.toHaveBeenCalled()
+})

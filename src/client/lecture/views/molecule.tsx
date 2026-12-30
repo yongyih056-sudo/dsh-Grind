@@ -156,7 +156,7 @@ export function MoleculeCard({ item, player, width, turn }: { readonly item: Ext
             {angles.map((angle, i) => { const at = aim(angle, arm + outer + 15 * k); return <text key={i} data-sign={signs[1]} {...spot(`q${i + 1}`, spots.sign(name, signs[1]!))} x={at.x} y={at.y + 5}>{signs[1]}</text> })}
           </g>}
           {(turn.live && trying || settled) && ([0, 1] as const).map((i) => (
-            <circle key={i} className="dt2-wb-grab" cx={atoms[i]!.x} cy={atoms[i]!.y} r={outer + 6} tabIndex={0} role="slider" aria-label={live.atom(name, i + 1)} aria-valuenow={Math.round((turn.waiting ? mine[i] : angles[i]) ?? 0)} aria-valuetext={!turn.waiting ? degrees(gap) : mine[i] === null ? '?' : `${Math.round(mine[i]!)}°`} onPointerDown={turn.waiting ? grabMine(i) : grabReal(i)} onKeyDown={keys(i)} />
+            <circle key={i} className="dt2-wb-grab" cx={atoms[i]!.x} cy={atoms[i]!.y} r={outer + 6} tabIndex={0} role="slider" aria-label={live.atom(name, i + 1)} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round((turn.waiting ? mine[i] : angles[i]) ?? 0)} aria-valuetext={!turn.waiting ? degrees(gap) : mine[i] === null ? '?' : `${Math.round(mine[i]!)}°`} onPointerDown={turn.waiting ? grabMine(i) : grabReal(i)} onKeyDown={keys(i)} />
           ))}
         </g>
       </svg>

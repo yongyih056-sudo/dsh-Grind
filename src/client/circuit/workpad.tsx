@@ -34,7 +34,7 @@ function Knob({part,base,change}:{part:Part;base:number;change:(v:number)=>void}
   const value=part.value!,lo=1e-6
   const label=part.id+(zh?volts?' 电压':' 电阻':volts?' voltage':' resistance')
   const valid=(v:number)=>v>=lo&&v<=max
-  const span=Math.min(max,Math.max(base*2,value,lo*10))
+  const span=Math.min(max,Math.max(base*2,value*2,lo*10))
   const step=Math.max(lo,Math.pow(10,Math.floor(Math.log10(span))-2))
   const low=Math.min(base,Math.max(lo,step))
   return <>

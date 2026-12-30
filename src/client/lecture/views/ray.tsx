@@ -137,7 +137,7 @@ export function RayCard({ item, player, width, turn }: { readonly item: Extract<
         <g className="dt2-wb-laser" transform={`translate(${pen.x} ${pen.y}) rotate(${(Math.atan2(cy - pen.y, cx - pen.x) * 180) / Math.PI})`}><rect x={-30} y={-8} width={32} height={16} rx={5} /><rect x={0} y={-5} width={7} height={10} rx={2} /><circle cx={-14} r={2.4} /></g>
         {label && told && settled && Math.abs(guess! - heading) > 9 && <text className="dt2-wb-mine-label" textAnchor="middle" x={label.x} y={label.y + 4}>{copy.mineDrawn}</text>}
         {turn.waiting && <circle className="dt2-wb-mine-dot" cx={cx} cy={cy} r={7} />}
-        {turn.live && trying && <rect className="dt2-wb-aim" width={W} height={H} tabIndex={0} role="slider" aria-label={live.aimLabel} aria-valuenow={mine ?? 0} aria-valuetext={mine === null ? '?' : `${mine}°`} onPointerDown={grabMine} onKeyDown={keys} />}
+        {turn.live && trying && <rect className="dt2-wb-aim" width={W} height={H} tabIndex={0} role="slider" aria-label={live.aimLabel} aria-valuemin={-88} aria-valuemax={178} aria-valuenow={mine ?? 0} aria-valuetext={mine === null ? '?' : `${mine}°`} onPointerDown={grabMine} onKeyDown={keys} />}
         {settled && <circle className="dt2-wb-grab" cx={pen.x} cy={pen.y} r={24} tabIndex={0} role="slider" aria-label={live.laser} aria-valuemin={0} aria-valuemax={MAX_ANGLE} aria-valuenow={Math.round(state.angle)} aria-valuetext={`${degrees(state.angle)}°`} onPointerDown={grabPen} onKeyDown={keys} />}
       </svg>
       <TurnBar invite={action.guess} turn={turn} trying={trying} ready={mine !== null} touched={mine !== null} onStart={start} onReset={() => setMine(null)} onReveal={() => turn.decide([mine ?? 0])}>{mine === null && <LiveNote>{live.aim}</LiveNote>}</TurnBar>

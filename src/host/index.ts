@@ -83,7 +83,7 @@ export async function apply(ctx: Context): Promise<void> {
   const activity = await open(ACTIVITY_DOMAIN, 'Daily activity is not recorded.', () => openActivity(facility, (error) => ctx.logger.warn(`[diagnostic-tutor] could not save the daily activity: ${String(error)}`)))
   const study = await open<Study>(STUDY_DOMAIN_NAME, 'Plugin loaded inert.', () => openStudy(facility, {
     tutor: store, lecture, course, activity, running,
-    stop: (sessionId) => ctx.get('agents')?.get(sessionId as never)?.cancel({ kind: 'user' }), forget: async (sessionId) => { await recall?.forget(sessionId); await forgetBackup(sessionId) }, carry: async (from, to) => recall?.carry(from, to),
+    stop: (sessionId) => ctx.get('agents')?.get(sessionId as never)?.cancel({ kind: 'user' }), forget: async (sessionId) => { await recall?.forget(sessionId); await forgetBackup(sessionId) }, carry: async (from, to) => recall?.carry(from, to), recallView: (sessionId) => recall?.snapshot(sessionId),
     onSaveError: (error) => ctx.logger.warn(`[diagnostic-tutor] could not save the learning mode: ${String(error)}`),
   }))
   if (!study) return

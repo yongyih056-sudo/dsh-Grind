@@ -35,10 +35,12 @@ export declare class Recall {
     view(today?: string): RecallView;
     /** 小测里答错的这道题，后来回顾时答对了没有。 */
     settled(sessionId: string, lessonId: string, no: number, index: number): boolean;
-    /** 课真的删掉了，这些题的安排也不留。 */
+    /** 课真的删掉了，这些题的安排也不留。和答题排在同一条队里，删掉的不会被答题后写的旧样子带回来。 */
     forget(sessionId: string): Promise<void>;
     /** 课换了对话，这些题的安排跟着抄过去。 */
     carry(from: string, to: string): Promise<Carried>;
+    /** 这个对话名下的回顾记录，按编号排好。换对话时核对抄齐没有用。 */
+    snapshot(sessionId: string): unknown;
     /** 今天没到时候、或者已经答过的，不再算一次。 */
     answer(id: string, choice: number | null, today?: string): Promise<RecallReply | undefined>;
 }

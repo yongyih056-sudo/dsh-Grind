@@ -44,6 +44,8 @@ export interface StudySides {
     /** 课换了对话，别处为它记的东西也跟着抄。 */
     readonly carry?: (from: string, to: string) => Promise<Carried | undefined>;
     readonly onSaveError?: (error: unknown) => void;
+    /** 这个对话名下的回顾记录，换对话时核对抄齐没有用。 */
+    readonly recallView?: (sessionId: string) => unknown;
 }
 export declare class Study {
     #private;

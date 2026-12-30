@@ -102,7 +102,7 @@ function ArrowView({ arrow, arrows, layout, caption, tone, show, onGrab, onKey }
       {length > 1 && !point && <><path className="dt2-wb-vec" {...spot(`v${arrow.name}`, name, 'line')} d={line} /><path className="dt2-wb-vec-head" d={head} /></>}
       {(point || length <= 1) && show > 0 && <circle className="dt2-wb-vec-head" {...spot(`v${arrow.name}`, name)} cx={b.x} cy={b.y} r={5.5 * show} />}
       {show === 1 && !hidden && <text className="dt2-wb-vec-label" {...spot(`v${arrow.name}`, name)} x={place?.x ?? x} y={place?.y ?? Math.min(layout.height - 8, Math.max(14, at.y + 5))} textAnchor={place ? 'middle' : anchor}><Label text={text} /></text>}
-      {onGrab && <circle className="dt2-wb-grab" cx={b.x} cy={b.y} r={15} tabIndex={0} role="slider" aria-label={label} aria-valuenow={arrow.x} aria-valuetext={`${num(arrow.x)}, ${num(arrow.y)}`} onPointerDown={onGrab} onKeyDown={onKey} />}
+      {onGrab && <circle className="dt2-wb-grab" cx={b.x} cy={b.y} r={15} tabIndex={0} role="slider" aria-label={label} aria-valuemin={-100} aria-valuemax={100} aria-valuenow={arrow.x} aria-valuetext={`${num(arrow.x)}, ${num(arrow.y)}`} onPointerDown={onGrab} onKeyDown={onKey} />}
     </g>
   )
 }

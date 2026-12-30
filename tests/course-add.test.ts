@@ -76,3 +76,13 @@ describe('走真的接口和工具', () => {
     expect(text).not.toContain('会做第11题')
   })
 })
+
+describe('加在已上过的课前面', () => {
+  it('前面没上的课往后挪，但不会挤到后面已上过的那节后面去', () => {
+    const plan = [one('l1', 1), one('l2', 3), one('l3', 4), one('l4', 5)]
+    const out = look(addLessons(plan, new Set(['l4']), [one('n1', 4)], { after: 'l1' }))
+    expect(out).toEqual(['l1@1', 'n1@4', 'l2@5', 'l3@5', 'l4@5'])
+    const days = (addLessons(plan, new Set(['l4']), [one('n1', 4)], { after: 'l1' }) as PlanLesson[]).map(({ day }) => day)
+    expect(days.every((day, i) => i === 0 || day >= days[i - 1]!)).toBe(true)
+  })
+})

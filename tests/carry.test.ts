@@ -64,3 +64,14 @@ it('还没抄齐就断了：抄的那半份不列出来，重启后清掉', asyn
   expect(ids(second.study)).toEqual(['a'])
   expect(second.course.has('b')).toBe(false)
 })
+
+it('删掉的同时那边还在记：删掉的不会被后写的旧样子带回来，重启后还是删掉的', async () => {
+  const first = await open()
+  await first.course.start({ sessionId: 'a', ...course })
+  await first.study.enter('a', 'course')
+  await Promise.all([first.study.remove('a'), first.study.enter('a', 'course'), first.study.arrange('a', { pinned: true })])
+  expect(first.study.gone('a')).toBe(true)
+  await first.stop()
+  const again = await open(undefined, first.root)
+  expect(again.study.gone('a')).toBe(true)
+})

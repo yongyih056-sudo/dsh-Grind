@@ -164,7 +164,7 @@ export function DrawLayer({ plot, action, svg, draft, live, onChange }: {
       <path className="dt2-wb-mine" d={lineOf(plot, xs, draft)} />
       <circle className="dt2-wb-mine-dot" cx={plot.toX(xs[0]!)} cy={plot.toY(draft[0] ?? 0)} r={6.5} />
       {live && drawn === 1 && <text className="dt2-wb-draw-hint" x={(frame.left + frame.right) / 2} y={(frame.top + frame.bottom) / 2}>{copy.drawHere}</text>}
-      {live && <rect x={0} y={0} width={plot.width} height={frame.bottom + 6} tabIndex={0} role="slider" aria-label={copy.drawLabel} aria-valuenow={here ?? 0} aria-valuetext={`x ${Number(xs[at]!.toPrecision(3))}, y ${Number((here ?? 0).toPrecision(3))}`} onPointerDown={grab} onKeyDown={keys} />}
+      {live && <rect x={0} y={0} width={plot.width} height={frame.bottom + 6} tabIndex={0} role="slider" aria-label={copy.drawLabel} aria-valuemin={Number(bottom.toPrecision(3))} aria-valuemax={Number(top.toPrecision(3))} aria-valuenow={here ?? 0} aria-valuetext={`x ${Number(xs[at]!.toPrecision(3))}, y ${Number((here ?? 0).toPrecision(3))}`} onPointerDown={grab} onKeyDown={keys} />}
     </g>
   )
 }

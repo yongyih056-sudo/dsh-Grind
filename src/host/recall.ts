@@ -57,14 +57,27 @@ export class Recall {
     return this.domain.table('cards').get(recallId({ sessionId, lessonId, no }, index))?.right === true
   }
 
-  /** 课真的删掉了，这些题的安排也不留。 */
-  async forget(sessionId: string): Promise<void> {
-    const cards = this.domain.table('cards')
-    await cards.deleteMany([...cards.entries()].flatMap(([key, card]) => (card.sessionId === sessionId ? [key] : [])))
+  /** 课真的删掉了，这些题的安排也不留。和答题排在同一条队里，删掉的不会被答题后写的旧样子带回来。 */
+  forget(sessionId: string): Promise<void> {
+    const run = this.#queue.then(async () => {
+      const cards = this.domain.table('cards')
+      await cards.deleteMany([...cards.entries()].flatMap(([key, card]) => (card.sessionId === sessionId ? [key] : [])))
+    })
+    this.#queue = run.catch(() => undefined)
+    return run
   }
 
   /** 课换了对话，这些题的安排跟着抄过去。 */
-  async carry(from: string, to: string): Promise<Carried> { return { cards: await carryRows(this.domain.table('cards'), from, to) } }
+  carry(from: string, to: string): Promise<Carried> {
+    const run = this.#queue.then(async (): Promise<Carried> => ({ cards: await carryRows(this.domain.table('cards'), from, to) }))
+    this.#queue = run.catch(() => undefined)
+    return run
+  }
+
+  /** 这个对话名下的回顾记录，按编号排好。换对话时核对抄齐没有用。 */
+  snapshot(sessionId: string): unknown {
+    return [...this.domain.table('cards').entries()].filter(([, card]) => card.sessionId === sessionId).sort(([a], [b]) => String(a).localeCompare(String(b)))
+  }
 
   /** 今天没到时候、或者已经答过的，不再算一次。 */
   answer(id: string, choice: number | null, today = localDay()): Promise<RecallReply | undefined> {

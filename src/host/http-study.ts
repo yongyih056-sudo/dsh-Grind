@@ -90,7 +90,7 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
       if (!parsed.success) return fail(res, 400, 'invalid-input', 'expected {sessionId, mode?}')
       const { sessionId, mode = study.mode(sessionId) } = parsed.data
       if (!mode || study.gone(sessionId) || !study.has(sessionId, mode)) return fail(res, 404, 'not-found', 'this conversation has nothing to open in that mode')
-      await study.enter(sessionId, mode)
+      try { await study.enter(sessionId, mode) } catch { return fail(res, 500, 'internal', 'the change could not be saved') }
       return send(res, 200, { ok: true, topic: study.topic(sessionId) ?? null })
     }
     if (route === 'POST /arrange') {
@@ -98,7 +98,7 @@ export function createStudyHandler(study: Study, recall?: Recall, room?: (worksp
       if (!parsed.success) return fail(res, 400, 'invalid-input', 'expected {sessionId, title?, pinned?, away?}')
       const { sessionId, ...change } = parsed.data
       if (!study.topic(sessionId)) return fail(res, 404, 'not-found', 'this conversation is not a topic')
-      await study.arrange(sessionId, change)
+      try { await study.arrange(sessionId, change) } catch { return fail(res, 500, 'internal', 'the change could not be saved') }
       return send(res, 200, { ok: true, topic: study.topic(sessionId) })
     }
     if (route === 'POST /remove' || route === 'POST /restore' || route === 'POST /erase') {

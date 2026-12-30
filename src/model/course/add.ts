@@ -53,7 +53,9 @@ export function addLessons(plan: readonly PlanLesson[], started: ReadonlySet<str
     } else if (!fixed && !started.has(lesson.id)) {
       const wait = isNew.has(all[i - 1]?.id ?? '') ? Math.min(1, gap.get(lesson.id)!) : 0
       shift = Math.max(shift, last + wait - day)
-      day += shift
+      // 后面已经上过的课日子不动：前面没上的往后挪，不能挤到它后面去
+      const anchor = all.slice(i + 1).find(({ id }) => !isNew.has(id) && (fixed || started.has(id)))
+      day = anchor ? Math.min(day + shift, anchor.day) : day + shift
     }
     last = day
     return day === lesson.day ? lesson : { ...lesson, day }

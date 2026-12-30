@@ -23,7 +23,14 @@ interface Curve { readonly fn: Fn; readonly knots: readonly number[] }
 const curveOf = (plot: Of<'plot'>): Curve => ({ fn: compileExpr(plot.fn), knots: plotKnots(plot) })
 interface Graph { readonly plot: Of<'plot'>; readonly curves: Curve[]; readonly points: { readonly x: number; readonly y: number }[]; readonly step: number; readonly x: Named; readonly y: readonly Named[]; readonly bare: boolean; readonly span: number }
 
-const flat = (text: string): string => bareTex(text).replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\[,;: ]|[\s*{}$]/g, '').replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/−/g, '-').toLowerCase()
+const POWERS: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' }
+/** 3×10^4、3×10⁴、10⁴、3·10^{4} 这几种写法先换成 3e4、1e4，后面按科学计数法读。 */
+function sci(text: string): string {
+  const powered = text.replace(/(?<=10)[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (run) => `^${[...run].map((ch) => POWERS[ch]).join('')}`)
+    .replace(/(\d(?:\.\d+)?)\s*[×·*]\s*10\s*\^\s*\{?\s*([+\-−]?\d+)\s*\}?/g, (_, m: string, e: string) => `${m}e${e.replace('−', '-')}`)
+  return powered.replace(/(^|[^\d.e])10\s*\^\s*\{?\s*([+\-−]?\d+)\s*\}?/g, (_, pre: string, e: string) => `${pre}1e${e.replace('−', '-')}`)
+}
+const flat = (text: string): string => sci(bareTex(text).replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\times|\\cdot/g, '×')).replace(/\\[,;: ]|[\s*{}$]/g, '').replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/−/g, '-').toLowerCase()
 const singular = (text: string): string => text.replace(/(?<=[a-z]{2})s$/, '')
 
 function namedOf(text: string): Named {
