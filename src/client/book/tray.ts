@@ -25,8 +25,6 @@ export interface Paper {
   /** 从哪个网址读来的。 */
   readonly link?: string | undefined
   readonly triedPaid?: boolean | undefined
-  /** 从 Obsidian 的库里读来的。读岔了，照 Obsidian 那边的话说。 */
-  readonly vault?: boolean | undefined
   readonly book?: Book | undefined
   readonly trouble?: string | undefined
   /** 正在照着图认字，或者认到一半停下了。 */
@@ -207,18 +205,15 @@ export function readScan(key: number, by: ReadBy, from: number, to: number): voi
 }
 /** 先停在这：认好的几页留着用。 */
 export function stopScan(key: number): void { halting.add(key); waking.get(key)?.() }
-async function read(name: string, ask: () => Promise<Found>, photos?: readonly File[], link?: string, vault?: boolean): Promise<boolean> {
+async function read(name: string, ask: () => Promise<Found>, photos?: readonly File[], link?: string): Promise<boolean> {
   if (tray.papers.filter(({ trouble }) => trouble === undefined).length >= MAX_BOOKS) { put({ papers: [...tray.papers, { key: (last += 1), name, trouble: 'full', role: 'book', chosen: [], range: [1, 1] }] }); return false }
   const key = (last += 1)
-  put({ papers: [...tray.papers, { key, name, photos, link, vault, role: 'book', chosen: [], range: [1, 1] }] })
+  put({ papers: [...tray.papers, { key, name, photos, link, role: 'book', chosen: [], range: [1, 1] }] })
   return fetchInto(key, ask)
 }
 const askWeb = (body: object) => (): Promise<Found> => request('/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), patience: 75_000 }, 'web')
 /** 网上的一门课。`body` 说从哪来：网址、搜到的那条，或者指南里的那门。 */
 export function addWeb(name: string, link: string, body: object): void { put({ folder: undefined }); void read(name, askWeb(body), undefined, link) }
-const askObsidian = (body: object) => (): Promise<Found> => request('/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), patience: 120_000 }, 'obsidian')
-/** 从 Obsidian 的库里读几篇笔记合成的一份：路径、去掉开头几行、勾的哪几篇都在 `body` 里。 */
-export function addObsidian(name: string, body: object): void { put({ folder: undefined }); void read(name, askObsidian(body), undefined, undefined, true) }
 /** 免费的读不出来，他点了写着价钱的那个，才请 DeepSeek 读。 */
 export function readPaid(key: number): void {
   const paper = paperOf(key)

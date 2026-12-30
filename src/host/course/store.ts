@@ -99,7 +99,7 @@ export class CourseStore {
     return this.#write(async () => {
       if (this.has(input.sessionId)) throw new CourseError('conflict', 'this conversation already has a course')
       const { textbooks, ...rest } = input
-      const offer = textbooks && !input.books?.length && !input.exam && input.kind !== 'paper' && !input.source
+      const offer = textbooks && !input.books?.length && !input.exam && !input.source
       await this.domain.table('courses').put(input.sessionId, { v: 1, ...rest, ...(offer ? { textbooks: { step: 'ask' as const } } : {}), createdAt: new Date().toISOString(), rounds: [], lastLesson: 0 })
       return this.need(input.sessionId)
     })
@@ -316,7 +316,6 @@ export class CourseStore {
     return this.#patch(sessionId, ({ course, phase }) => {
       if (phase !== 'draft') throw new CourseError('conflict', 'there is no draft to confirm')
       if (course.plan?.rev !== rev) throw new CourseError('conflict', 'the route has changed; read it again')
-      if (course.kind === 'paper' && !course.books?.some(({ article }) => article)) throw new CourseError('conflict', 'put the paper in first')
       return { confirmedAt: new Date().toISOString(), startOn }
     })
   }

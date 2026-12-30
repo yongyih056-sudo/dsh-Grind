@@ -278,24 +278,4 @@ tbody:first-of-type > .dt2-ol-mod-row > * { padding-top: 10px; }
   .dt2-ol-table .dt2-ol-mod-title { font-size: 16px; }
   .dt2-ol-why-row .dt2-fact { grid-template-columns: minmax(0, 1fr); }
 }
-/* 从 Obsidian 选笔记：选择器和主页上那个开关。和「照网上的课学」一个样子 */
-.dt2-obsidian-put { display: grid; gap: 8px; min-width: 0; } .dt2-obsidian-put > .dt2-btn { justify-self: start; border-radius: 14px; color: var(--dt2-accent-ink); }
-
-.dt2-obsidian { display: grid; gap: 12px; min-width: 0; padding: 14px 16px 16px; border-radius: 18px; background: var(--dt2-raised); box-shadow: inset 0 0 0 1px var(--dt2-line); text-align: left; animation: dt2-unfold 260ms var(--dt2-out); }
-.dt2-obsidian-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; font-weight: 600; } .dt2-obsidian-title svg { color: var(--dt2-accent-ink); }
-.dt2-obsidian-keep { margin: -4px 0 0; font-size: 12px; line-height: 1.6; }
-.dt2-obsidian-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; } .dt2-obsidian-row > .dt2-input { flex: 1 1 180px; width: auto; min-width: 0; } .dt2-obsidian-row > .dt2-btn { flex: none; }
-.dt2-obsidian-vault { display: flex; flex: 1 1 180px; align-items: center; gap: 8px; min-width: 0; color: var(--dt2-muted); font-size: 13px; } .dt2-obsidian-vault > select { flex: 1; min-width: 0; }
-.dt2-obsidian-none { font-size: 12px; }
-.dt2-obsidian-list { display: grid; gap: 6px; min-width: 0; padding: 8px 12px; border-radius: 14px; background: var(--dt2-hover); }
-.dt2-obsidian-crumb { min-height: 34px; }
-.dt2-obsidian-where { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; color: var(--dt2-muted); font-size: 12px; } .dt2-obsidian-where b { color: var(--dt2-text); font-weight: 600; } .dt2-obsidian-where bdi { overflow-wrap: anywhere; }
-.dt2-obsidian-entries { display: grid; margin: 0; padding: 0; list-style: none; }
-.dt2-obsidian-entry { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border: 0; border-top: 1px solid var(--dt2-line); background: none; color: var(--dt2-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.dt2-obsidian-entries > li:first-child > .dt2-obsidian-entry { border-top: 0; } button.dt2-obsidian-entry:hover:not(:disabled) { background: var(--dt2-raised); } .dt2-obsidian-entry:has(input:checked) { background: var(--dt2-raised); }
-.dt2-obsidian-entry svg { flex: none; color: var(--dt2-muted); } .dt2-obsidian-entry > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.dt2-obsidian-entry small { flex: none; color: var(--dt2-muted); font-size: 12px; font-variant-numeric: tabular-nums; } .dt2-obsidian-entry input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dt2-accent); }
-.dt2-obsidian-drop > label { display: flex; flex: none; align-items: center; gap: 6px; color: var(--dt2-muted); font-size: 13px; } .dt2-obsidian-drop > label > input { width: 76px; min-height: 32px; padding: 4px 8px; text-align: right; } .dt2-obsidian-drop > small { flex: 1 1 200px; font-size: 12px; line-height: 1.6; }
-.dt2-obsidian-foot { justify-content: flex-end; }
-@container dt2-home (max-width: 600px) { .dt2-obsidian-foot { justify-content: stretch; } .dt2-obsidian-foot > .dt2-btn { flex: 1 1 auto; } }
 `

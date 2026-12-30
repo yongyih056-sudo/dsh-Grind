@@ -1,6 +1,4 @@
 /** 排课的检查：课名要用专业的叫法，一看就知道学的是什么；目标是他能做到的一件事。不合适就请导师重写一次。 */
-import { ROOM_MINUTES } from './reading.js'
-import type { Room } from './reading.js'
 import type { PlanArgs } from './schema.js'
 
 const VAGUE = /^(?:能够?|可以|会)?(?:深入|初步|基本)?(?:理解|掌握|了解|熟悉|认识|体会|领会)|^(?:can |be able to )?(?:understand|master|learn(?: about)?|be familiar with|get to know)\b/i
@@ -9,22 +7,6 @@ const QUESTION = /[？?]\s*$|^(?:为什么|怎么|如何|什么是)|(?:是什么
 const CHINESE = /[\u3400-\u9fff]/
 /** 没学过的人，第一节最多讲几点。真课里排过 5 点，一节课全是新词。 */
 const FIRST_POINTS = 3
-
-/** 论文自己的小标题。照着它们一节节讲，就成了念论文。 */
-const HEADING = /^(?:引言|绪论|前言|导论|摘要|背景|相关工作|相关研究|文献综述|方法|实验|实验结果|结果|讨论|结论|introduction|abstract|background|related works?|methods?|methodology|experiments?|results?|discussion|conclusions?)$/i
-
-/** 读论文的课：时间说好了就不能超，也不照论文的小标题排。 */
-export function checkReading(lessons: PlanArgs['lessons'], room: Room | undefined): string[] {
-  const most = room === undefined ? undefined : ROOM_MINUTES[room]
-  const total = lessons.reduce((sum, { minutes }) => sum + minutes, 0)
-  const late = lessons.findIndex(({ day }) => day > 1)
-  const headings = lessons.flatMap(({ title }, i) => (HEADING.test(title.trim()) ? [i + 1] : []))
-  return [
-    ...(most !== undefined && total > most ? [`the lessons take ${total} minutes together, but the learner only has time for about ${most}. Keep what this learner needs most, and say in "note" what is left out`] : []),
-    ...(most !== undefined && late >= 0 ? [`lesson ${late + 1} is on day ${lessons[late]!.day}, but the learner wants to do all of it today`] : []),
-    ...(headings.length > 0 ? [`lesson ${headings.join(', ')}: the title is a heading of the paper. Name the idea the lesson teaches instead`] : []),
-  ]
-}
 
 /** 对最终排好顺序的首课也要检查，不能靠交换输入顺序或重试绕开。 */
 export function firstLoad(lessons: readonly Pick<PlanArgs['lessons'][number], 'kind' | 'points'>[]): string[] {

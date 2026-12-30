@@ -108,11 +108,6 @@ describe('收到的课', () => {
     expect(it.querySelector('[data-dt2-unused="other"]')!.textContent).toContain('《线代》')
     expect(begin(it).disabled).toBe(false)
   })
-
-  it('缺论文：放进来之前不能开始', async () => {
-    course = { ...base, kind: 'paper', fromOther: { at, lacks: [{ ...LACK, article: true }] } }
-    expect(begin(await board()).disabled).toBe(true)
-  })
 })
 
 describe('主页放进来', () => {

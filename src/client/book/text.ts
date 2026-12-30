@@ -15,7 +15,7 @@ const zh = {
     byPage: '改用页码选', byChapter: '改用目录选', sheet: '文件中第几页', range: '要学哪几页？',
     pause: '暂停', go: '继续读整本', pick: (n: number) => `读选中的 ${n} 页`,
   },
-  put: '放教材、往年卷子或论文', putPaper: '把论文放进来', putBook: '选教材文件', putFolder: '选文件夹',
+  put: '放教材、往年卷子或论文', putBook: '选教材文件', putFolder: '选文件夹',
   folder: (added: number, left: number, skipped: number) => (added + left === 0 ? '这个文件夹里没找到 PDF、Word、PPT、Markdown、txt 或照片。' : `${added > 0 ? `从文件夹里放进来 ${added} 份。` : ''}${left > 0 ? `还有 ${left} 份没放：一门课最多带 ${MAX_BOOKS} 份。` : ''}${skipped > 0 ? `另有 ${skipped} 个文件没收，是别的格式，或是和文档放在一起的图片。` : ''}`),
   folderPick: {
     title: '选中的文件夹',
@@ -57,8 +57,8 @@ const zh = {
   role: '这一份是什么', roles: { book: '教材、资料', exam: '往年卷子', article: '论文' } satisfies Record<PaperRole, string>,
   article: {
     found: (figures: number, tables: number, formulas: number) => { const list = [figures > 0 && `${figures} 张图`, tables > 0 && `${tables} 张表`, formulas > 0 && `${formulas} 条公式`].filter(Boolean); return list.length > 0 ? `认出 ${list.join('、')}，讲到哪一样就剪哪一样` : '没找到编了号的图、表和公式，不要紧。讲到哪句原话，就把那句放上白板' },
-    reading: '正在找里面的图、表和公式…', next: '点「开始」以后先问你几句：为什么读、这个方向熟不熟、有多少时间、想怎么学。导师读完论文可能再问两三句，然后照你的情况来讲。',
-    topic: '有特别想弄懂的就写在这，比如：第 3 节那条公式到底在干什么', first: '先把论文放进来', which: '哪一份是论文？在上面点一下', title: (names: readonly string[]) => (names.length > 1 ? names.map((name) => `《${name}》`).join('') : names.join('')),
+    reading: '正在找里面的图、表和公式…', next: '点「开始」以后，导师先读一遍，再按你的主题问你几句，讲到哪一样就剪哪一样。',
+    topic: '有特别想弄懂的就写在这，比如：第 3 节那条公式到底在干什么', title: (names: readonly string[]) => (names.length > 1 ? names.map((name) => `《${name}》`).join('') : names.join('')),
     whole: '整本都带上，缺什么翻什么', lookup: '只翻其中几章？不勾就整本都能翻，缺什么翻什么。',
   },
   exam: {
@@ -88,7 +88,7 @@ const en: BookCopy = {
     byPage: 'Choose by page number', byChapter: 'Choose by chapter', sheet: 'Pages in the file', range: 'Which pages?',
     pause: 'Pause', go: 'Resume reading all pages', pick: (n) => `Read ${n} selected pages`,
   },
-  put: 'Add a textbook, past papers or a research paper', putPaper: 'Add the paper', putBook: 'Choose a textbook file', putFolder: 'Choose a folder',
+  put: 'Add a textbook, past papers or a research paper', putBook: 'Choose a textbook file', putFolder: 'Choose a folder',
   folder: (added, left, skipped) => (added + left === 0 ? 'No PDF, Word, PowerPoint, Markdown, text files or photos in this folder.' : [added > 0 && `Added ${added} from the folder.`, left > 0 && `${left} left out: a course can use ${MAX_BOOKS} at most.`, skipped > 0 && `${skipped} other files were skipped: other formats, or pictures next to documents.`].filter(Boolean).join(' ')),
   folderPick: {
     title: 'Selected folder',
@@ -130,8 +130,8 @@ const en: BookCopy = {
   role: 'What is this', roles: { book: 'Textbook or notes', exam: 'Past exam', article: 'Research paper' },
   article: {
     found: (figures, tables, formulas) => { const some = (count: number, one: string): string | false => count > 0 && `${count} ${one}${count === 1 ? '' : 's'}`; const list = [some(figures, 'figure'), some(tables, 'table'), some(formulas, 'formula')].filter(Boolean); return list.length > 0 ? `Found ${list.join(', ')}, cut out when the lesson gets there` : 'No numbered figures, tables or formulas found. That is fine: when the lesson needs the exact words, they go on the whiteboard' },
-    reading: 'Looking for the figures, tables and formulas…', next: 'After you press Start you get a few questions: why you read it, how well you know the field, how much time you have and how you like to learn. The tutor reads the paper, may ask two or three more, and then teaches it to suit you.',
-    topic: 'Anything you really want to understand? For example: what the formula in section 3 does', first: 'Add the paper first', which: 'Which one is the paper? Choose it above', title: (names) => names.join(' + '),
+    reading: 'Looking for the figures, tables and formulas…', next: 'After you press Start the tutor reads it, asks a few questions about your topic, and cuts out each piece when the lesson gets to it.',
+    topic: 'Anything you really want to understand? For example: what the formula in section 3 does', title: (names) => names.join(' + '),
     whole: 'the whole book, to look things up', lookup: 'Only some chapters? Leave them empty and the tutor looks up whatever you are missing.',
   },
   exam: {

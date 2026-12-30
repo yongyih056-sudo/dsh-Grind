@@ -5,7 +5,6 @@ import type { Course, Quiz } from './types.js';
 export declare const LessonId: z.ZodString;
 export declare const DaySchema: z.ZodString;
 export declare const CourseKindSchema: z.ZodEnum<{
-    paper: "paper";
     short: "short";
     review: "review";
     long: "long";

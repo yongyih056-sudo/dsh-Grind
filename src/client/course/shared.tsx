@@ -90,9 +90,9 @@ function Lacking({ view }: { readonly view: CourseView }): ReactNode {
   if (lacks.length === 0) return null
   return (
     <div data-dt2-received="books">
-      {books.map(({ id, name, article }, i) => (
+      {books.map(({ id, name }, i) => (
         <div key={id} className="dt2-received-book">
-          <span><b>{copy.named(shortName(name, 40))}</b><small>{article ? copy.paperHint : copy.bookHint}</small></span>
+          <span><b>{copy.named(shortName(name, 40))}</b><small>{copy.bookHint}</small></span>
           {i === 0 && <button type="button" className="dt2-btn" data-dt2-action="put-received" disabled={busy || state === 'busy'} onClick={() => input.current?.click()}>{state === 'busy' ? copy.putting : copy.put}</button>}
         </div>
       ))}
@@ -110,5 +110,3 @@ export function Received({ view }: { readonly view: CourseView }): ReactNode {
   if (!fromOther || (phase !== 'draft' && fromOther.lacks.length === 0)) return null
   return <section className="dt2-received">{phase === 'draft' && <Level view={view} />}<Lacking view={view} /></section>
 }
-/** 读论文的课，论文还没放进来就先不能开始。 */
-export const lacksPaper = ({ course }: CourseView): boolean => course.fromOther?.lacks.some(({ article }) => article) === true

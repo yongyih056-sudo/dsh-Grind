@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { DropHere, PaperPicker, useDropping } from '../book/picker.js'
 import { useBookText } from '../book/text.js'
-import { articlesIn, booksIn, examsIn, readAs, trayState, useTray } from '../book/tray.js'
+import { articlesIn, examsIn, trayState, useTray } from '../book/tray.js'
 import { COURSE_KINDS } from '../../model/course/types.js'
 import { isDone } from '../../model/done.js'
 import type { StudyTopic } from '../../model/study.js'
@@ -27,7 +27,7 @@ import { progressText, resumeText, useStudyText, whenText } from './text.js'
 import { Today } from './today.js'
 import { Line } from '../ui/words.js'
 
-const KIND_ICONS = { short: 'spark', long: 'route', review: 'clock', paper: 'file' } as const
+const KIND_ICONS = { short: 'spark', long: 'route', review: 'clock' } as const
 
 /** 「导入课程」：选一个课程文件，读进来就是自己的一门课。 */
 function TakeCourse(): ReactNode {
@@ -48,26 +48,18 @@ function Composer({ first, over }: { readonly first: boolean; readonly over: boo
   const course = useCourseText()
   const locale = useLocale()
   const { draft, starting, startError } = useStudy()
-  const paper = useBookText()
+  const book = useBookText()
   const tray = useTray()
   const papers = trayState(tray)
   // 带了资料可以不写题目，照着资料学；资料还没读好、章节还没勾，就先不能开始
-  const [exams, articles, books] = [examsIn(tray).length > 0, articlesIn(tray).length > 0, booksIn(tray)]
-  /** 选了读论文，手上还没有论文。 */
-  const missing = draft.kind === 'paper' && !articles
-  const ready = missing ? false : papers === 'none' ? draft.topic.trim() !== '' : papers === 'ready'
-  // 放了往年卷子，多半是要备考；放了论文，多半是要读懂它。他自己挑过学法就不动
+  const [exams, articles] = [examsIn(tray).length > 0, articlesIn(tray).length > 0]
+  const ready = papers === 'none' ? draft.topic.trim() !== '' : papers === 'ready'
+  // 放了往年卷子，多半是要备考。他自己挑过学法就不动
   useEffect(() => {
     if (draft.chosen) return
-    const kind = exams ? 'review' : articles ? 'paper' : draft.kind === 'paper' ? 'short' : draft.kind
+    const kind = exams ? 'review' : draft.kind
     if (kind !== draft.kind) editDraft({ kind })
-  }, [exams, articles])
-  // 说了要读论文，又放进来一份程序没看出来的：就是它。他自己改成别的，不再替他改回来
-  const taken = useRef(new Set<number>())
-  useEffect(() => {
-    const one = missing && draft.chosen ? books.find(({ key }) => !taken.current.has(key)) : undefined
-    if (one) { taken.current.add(one.key); readAs(one.key, 'article') }
-  }, [draft.kind, books.length])
+  }, [exams])
   const { source } = draft
   const form = useRef<HTMLFormElement | null>(null)
   // 带着材料过来的，直接看到填好的这一块
@@ -91,10 +83,10 @@ function Composer({ first, over }: { readonly first: boolean; readonly over: boo
           </p>
         )}
         <div className="dt2-composer-ask">
-          <textarea className="dt2-composer-text" name="topic" rows={1} aria-label={copy.topic} value={draft.topic} placeholder={papers === 'none' ? copy.topicPlaceholders[draft.kind] : exams ? paper.exam.topic : articles ? paper.article.topic : paper.topic} maxLength={300} disabled={starting} onChange={(event) => editDraft({ topic: event.target.value.replace(/\n/g, ' ') })} onKeyDown={onKeyDown} />
-          <button type="submit" className={ready ? 'dt2-btn dt2-btn-accent dt2-composer-go' : 'dt2-btn dt2-composer-go'} data-dt2-action="start-topic" disabled={starting || !ready} title={papers === 'folder' ? paper.folderFirst : papers === 'wait' ? paper.wait : papers === 'scan' ? paper.scan.first : papers === 'pick' ? paper.pick : missing ? (papers === 'none' ? paper.article.first : paper.article.which) : undefined}>{starting ? copy.starting : papers === 'wait' ? paper.wait : copy.start}</button>
+          <textarea className="dt2-composer-text" name="topic" rows={1} aria-label={copy.topic} value={draft.topic} placeholder={papers === 'none' ? copy.topicPlaceholders[draft.kind] : exams ? book.exam.topic : articles ? book.article.topic : book.topic} maxLength={300} disabled={starting} onChange={(event) => editDraft({ topic: event.target.value.replace(/\n/g, ' ') })} onKeyDown={onKeyDown} />
+          <button type="submit" className={ready ? 'dt2-btn dt2-btn-accent dt2-composer-go' : 'dt2-btn dt2-composer-go'} data-dt2-action="start-topic" disabled={starting || !ready} title={papers === 'folder' ? book.folderFirst : papers === 'wait' ? book.wait : papers === 'scan' ? book.scan.first : papers === 'pick' ? book.pick : undefined}>{starting ? copy.starting : papers === 'wait' ? book.wait : copy.start}</button>
         </div>
-        <PaperPicker want={missing && papers !== 'wait'} topic={draft.topic} beside={papers === 'none' && <TakeCourse />} />
+        <PaperPicker topic={draft.topic} beside={papers === 'none' && <TakeCourse />} />
         <fieldset className="dt2-kinds" aria-label={copy.switchLabel} disabled={starting}>
           {COURSE_KINDS.map((kind) => (
             <label key={kind} className="dt2-kind">

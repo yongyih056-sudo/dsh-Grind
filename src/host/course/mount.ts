@@ -14,7 +14,6 @@ import type { WebServerLike } from '../http.js'
 import type { Waits, WakeResult } from '../lecture/prompt.js'
 import type { LectureStore } from '../lecture/store.js'
 import type { TeachRoute } from '../lecture/tools.js'
-import { registerObsidianHttp } from '../obsidian/http.js'
 import { hostSearch } from '../textbooks/search.js'
 import { hostDeepSeek } from '../web/deepseek.js'
 import { registerWebHttp } from '../web/http.js'
@@ -50,7 +49,7 @@ export function registerCourseHttp(ctx: Context, server: WebServerLike, side: Co
     const course = side.store.view(String(agent.id))?.course
     if (course?.textbooks && !course.plan) return 'The course page handles textbook lookup. Do not search or fetch pages during intake.'
   })
-  const disposers = [registerBookHttp(server, side.shelf), registerWebHttp(server, { books: side.shelf.books, deepseek: hostDeepSeek(ctx) }), registerObsidianHttp(server, { books: side.shelf.books }), server.register({
+  const disposers = [registerBookHttp(server, side.shelf), registerWebHttp(server, { books: side.shelf.books, deepseek: hostDeepSeek(ctx) }), server.register({
     kind: 'prefix', path: COURSE_PREFIX, auth: 'required',
     handler: createCourseHandler({ ...side, shelf: () => side.shelf.books.list(), search: hostSearch(ctx), save: (...args) => saveNotes(ctx, ...args), name: (...args) => nameChat(ctx, ...args), books: (wanted) => broughtBooks(side.shelf, wanted), exam: (ids) => broughtExam(side.shelf.books, ids) }),
   })]

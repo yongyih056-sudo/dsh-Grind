@@ -1,5 +1,4 @@
 /** 课程界面的文字，中英各一份。摸底的几道标准题也在这里：题目和选项就是界面上的字，答案原样交给导师。 */
-import { READING } from '../../model/course/reading.js'
 import { REVIEW_WAY, SPRINT_HOURS } from '../../model/course/sprint.js'
 import { NEVER_LEARNED } from '../../model/course/types.js'
 import type { CourseKind } from '../../model/course/types.js'
@@ -12,8 +11,6 @@ export interface Usual { readonly hint: string; readonly over: number }
 /** `multi`：一个人常常不止一个答案，可以选好几个。 */
 export interface BasicQuestion { readonly question: string; readonly options: readonly string[]; readonly multi?: boolean; readonly hints?: readonly string[] }
 
-/** 读论文的三道题：为什么读、熟不熟、有多少时间。答案宿主也要认，所以字放在 `reading.ts`。 */
-const reading = (locale: Locale): BasicQuestion[] => { const { purpose, footing, room } = READING[locale]; return [purpose, footing, room].map(({ question, options }) => ({ question, options: Object.values(options) })) }
 const zhBasics: Record<CourseKind, readonly BasicQuestion[]> = {
   review: [
     REVIEW_WAY.zh,
@@ -31,7 +28,6 @@ const zhBasics: Record<CourseKind, readonly BasicQuestion[]> = {
     { question: '弄懂以后想干什么？', options: ['就是好奇', '马上要用到', '要讲给别人听', '看懂别的内容要靠它'], multi: true },
     { question: '现在能留多少时间？', options: ['十五分钟', '半小时', '一小时', '今天一整天都行'] },
   ],
-  paper: reading('zh'),
 }
 const enBasics: Record<CourseKind, readonly BasicQuestion[]> = {
   review: [
@@ -50,22 +46,20 @@ const enBasics: Record<CourseKind, readonly BasicQuestion[]> = {
     { question: 'What do you need it for?', options: ['Just curious', 'I need to use it right away', 'I have to explain it to someone', 'I need it to understand something else'], multi: true },
     { question: 'How much time do you have now?', options: ['Fifteen minutes', 'Half an hour', 'An hour', 'All day'] },
   ],
-  paper: reading('en'),
 }
 
 const zh = {
-  kinds: { short: '短时间搞懂', long: '长期自学', review: '复习备考', paper: '读懂一篇论文' } satisfies Record<CourseKind, string>,
+  kinds: { short: '短时间搞懂', long: '长期自学', review: '复习备考' } satisfies Record<CourseKind, string>,
   opening: '正在打开…',
-  kindHints: { short: '今天就想弄明白一件事', long: '从头到尾，扎扎实实学下来', review: '考前带你过一遍，也能期末速通', paper: '放进来，照你的情况讲明白' } satisfies Record<CourseKind, string>,
-  routeName: { short: '学习路线', long: '课程路线', review: '复习指南', paper: '这篇怎么读' } satisfies Record<CourseKind, string>,
+  kindHints: { short: '今天就想弄明白一件事', long: '从头到尾，扎扎实实学下来', review: '考前带你过一遍，也能期末速通' } satisfies Record<CourseKind, string>,
+  routeName: { short: '学习路线', long: '课程路线', review: '复习指南' } satisfies Record<CourseKind, string>,
 
-  setupTitle: { short: '先问你几句，免得讲偏', long: '先摸摸底，再给你排课', review: '先看看你差在哪，再排复习', paper: '先问你几句，再定这篇怎么讲' } satisfies Record<CourseKind, string>,
+  setupTitle: { short: '先问你几句，免得讲偏', long: '先摸摸底，再给你排课', review: '先看看你差在哪，再排复习' } satisfies Record<CourseKind, string>,
   setupTopic: (topic: string) => `关于「${topic}」`,
   counter: (at: number, total: number) => `第 ${at} 题，共 ${total} 题`, counterMore: (at: number) => `第 ${at} 题`,
   tutorAsks: '导师专门为这个主题出的题', multi: '可以选好几个', pickDone: '选好了',
   own: '都不是？自己写', send: '就这样', youDecide: '你看着办', previous: '上一题',
   writing: '导师正在按你的主题出题…', writingHint: { hint: '一般半分钟左右，出完接着问你。', over: 60 },
-  opened: '导师正在读这篇论文，看看要先问你什么…', openedHint: { hint: '要从头看一遍，一般一两分钟。看完接着问你。', over: 200 },
   sorting: '导师正在翻你的卷子，把题按考点分开…', sortingHint: { hint: '一张张看过去，一般要两三分钟。可以先去做别的，分好了你来挑。', over: 200 },
   piles: '考点', pilesHint: '往年卷子上的题，按考点叠成一摞摞', pilesTitle: (count: number) => `题都剪下来了，按考点叠成 ${count} 摞`, pilesSay: (papers: number, count: number) => `${papers} 张卷子，${count} 道题。一道题一张纸条，叠得越高，考过的次数越多。`,
   times: (count: number) => `考过 ${count} 次`, inPapers: (own: number, all: number) => (all === 1 ? '' : own === all ? `${all} 张卷子都考了` : `${all} 张卷子里 ${own} 张考了`), marks: (count: number) => `一共 ${count} 分`, oneMark: (count: number) => `${count} 分`,
@@ -75,7 +69,7 @@ const zh = {
   planPiles: (count: number) => `照这 ${count} 摞排课`, replanPiles: '照新挑的改路线', pickOne: '至少挑一摞', chosenPiles: (piles: number, count: number) => `挑了 ${piles} 摞，${count} 道题`,
   askedBefore: (count: number, papers: number) => (papers === 1 ? `这张卷子里考过 ${count} 次` : `这 ${papers} 张卷子里考过 ${count} 次`), likeThis: (name: string) => `照着${name}出的`, seeOriginal: '看原题', hideOriginal: '收起原题',
   skipIntake: '跳过剩余摸底题',
-  planning: '导师正在给你排课…', planningHint: { short: { hint: '一般要一到两分钟。可以先去做别的，回来还在。', over: 150 }, long: { hint: '一门课要排得全，一般要三到六分钟，内容多的久一点。可以先去做别的，回来还在。', over: 400 }, review: { hint: '要对着考点排，一般要两到四分钟。可以先去做别的，回来还在。', over: 260 }, paper: { hint: '要想清楚哪些讲、哪些不讲，一般要两到四分钟。可以先去做别的，回来还在。', over: 300 } } satisfies Record<CourseKind, Usual>, longer: '这次比平时久，还在做，不用重来。', waited: (seconds: number) => `已经等了 ${seconds} 秒`,
+  planning: '导师正在给你排课…', planningHint: { short: { hint: '一般要一到两分钟。可以先去做别的，回来还在。', over: 150 }, long: { hint: '一门课要排得全，一般要三到六分钟，内容多的久一点。可以先去做别的，回来还在。', over: 400 }, review: { hint: '要对着考点排，一般要两到四分钟。可以先去做别的，回来还在。', over: 260 } } satisfies Record<CourseKind, Usual>, longer: '这次比平时久，还在做，不用重来。', waited: (seconds: number) => `已经等了 ${seconds} 秒`,
   told: '你刚才说的', leftToTutor: '交给导师决定',
   stalled: '导师停下了，还没做完。原因一般写在对话里。', noAgent: '没能叫到导师。在对话里随便发一句话，再回来点「再叫一次」。', callAgain: '再叫一次导师', openChat: '看对话',
 
@@ -157,18 +151,17 @@ const zh = {
 export type CourseCopy = typeof zh
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
 const en: CourseCopy = {
-  kinds: { short: 'Get it quickly', long: 'Study it properly', review: 'Prepare for an exam', paper: 'Read a paper' },
+  kinds: { short: 'Get it quickly', long: 'Study it properly', review: 'Prepare for an exam' },
   opening: 'Opening…',
-  kindHints: { short: 'Understand one thing today', long: 'Start to finish, step by step', review: 'Go over it before the exam, or sprint', paper: 'Add one and have it explained your way' },
-  routeName: { short: 'Your route', long: 'Course route', review: 'Review guide', paper: 'How we read it' },
+  kindHints: { short: 'Understand one thing today', long: 'Start to finish, step by step', review: 'Go over it before the exam, or sprint' },
+  routeName: { short: 'Your route', long: 'Course route', review: 'Review guide' },
 
-  setupTitle: { short: 'A few questions first', long: 'Let’s see where you are, then plan', review: 'Let’s find the gaps, then plan', paper: 'A few questions first, then a plan for this paper' },
+  setupTitle: { short: 'A few questions first', long: 'Let’s see where you are, then plan', review: 'Let’s find the gaps, then plan' },
   setupTopic: (topic) => `About “${topic}”`,
   counter: (at, total) => `Question ${at} of ${total}`, counterMore: (at) => `Question ${at}`,
   tutorAsks: 'Written by your tutor for this topic', multi: 'Pick as many as you like', pickDone: 'Done',
   own: 'None of these? Write your own', send: 'Send', youDecide: 'You decide', previous: 'Previous',
   writing: 'Your tutor is writing questions about this topic…', writingHint: { hint: 'Usually about half a minute.', over: 60 },
-  opened: 'Your tutor is reading the paper to see what to ask you first…', openedHint: { hint: 'Reading all of it usually takes one to two minutes.', over: 200 },
   sorting: 'The tutor is going through your papers and sorting the questions…', sortingHint: { hint: 'It reads every page, usually two or three minutes. You can do something else, then choose.', over: 200 },
   piles: 'Topics', pilesHint: 'Questions from the past papers, stacked by topic', pilesTitle: (count) => `All cut out and sorted into ${count} ${count === 1 ? 'stack' : 'stacks'}`, pilesSay: (papers, count) => `${papers} ${papers === 1 ? 'paper' : 'papers'}, ${count} questions. One slip for each question: the taller the stack, the more often it came up.`,
   times: (count) => (count === 1 ? 'asked once' : `asked ${count} times`), inPapers: (own, all) => (all === 1 ? '' : own === all ? `in all ${all} papers` : `in ${own} of ${all} papers`), marks: (count) => `${count} marks in total`, oneMark: (count) => (count === 1 ? '1 mark' : `${count} marks`),
@@ -178,7 +171,7 @@ const en: CourseCopy = {
   planPiles: (count) => `Plan with ${count === 1 ? 'this stack' : `these ${count} stacks`}`, replanPiles: 'Change the route to match', pickOne: 'Choose at least one', chosenPiles: (piles, count) => `${piles} ${piles === 1 ? 'stack' : 'stacks'} chosen, ${count} questions`,
   askedBefore: (count, papers) => `asked ${count === 1 ? 'once' : `${count} times`} in ${papers === 1 ? 'this paper' : `these ${papers} papers`}`, likeThis: (name) => `Modelled on ${name}`, seeOriginal: 'See the original', hideOriginal: 'Hide the original',
   skipIntake: 'Skip remaining questions',
-  planning: 'Your tutor is planning the lessons…', planningHint: { short: { hint: 'Usually one to two minutes. You can do something else and come back.', over: 150 }, long: { hint: 'A full course usually takes three to six minutes, a big one a little longer. You can do something else and come back.', over: 400 }, review: { hint: 'Planning around the exam usually takes two to four minutes. You can do something else and come back.', over: 260 }, paper: { hint: 'Deciding what to teach and what to leave out usually takes two to four minutes. You can do something else and come back.', over: 300 } }, longer: 'Longer than usual this time. It is still working; no need to start over.', waited: (seconds) => `${seconds} s so far`,
+  planning: 'Your tutor is planning the lessons…', planningHint: { short: { hint: 'Usually one to two minutes. You can do something else and come back.', over: 150 }, long: { hint: 'A full course usually takes three to six minutes, a big one a little longer. You can do something else and come back.', over: 400 }, review: { hint: 'Planning around the exam usually takes two to four minutes. You can do something else and come back.', over: 260 } }, longer: 'Longer than usual this time. It is still working; no need to start over.', waited: (seconds) => `${seconds} s so far`,
   told: 'What you said', leftToTutor: 'Left to the tutor',
   stalled: 'The tutor stopped before finishing. The chat usually says why.', noAgent: 'The tutor could not be reached. Send any message in the chat, then press “Call again”.', callAgain: 'Call again', openChat: 'Show chat',
 

@@ -1,7 +1,7 @@
 /**
  * 一门课：先用选择题问清楚情况，再排出一节节课，每节上完有小测，随时能回看。
  *
- * - 四种学法共用这一套：复习（赶在考试前）、长期自学、短时间搞懂、读懂一篇论文。区别只在问什么、排多少节、怎么安排日子。
+ * - 三种学法共用这一套：复习（赶在考试前）、长期自学、短时间搞懂。区别只在问什么、排多少节、怎么安排日子。
  * - 这里只有类型和几个小函数，两边都能直接用；zod 定义在 `schema.ts`，推导在 `guide.ts`。
  */
 import type { Circuit, LabFigure } from '../circuit/plan.js';
@@ -14,7 +14,7 @@ import type { Depth, Gauge } from './gauge.js';
 import type { Schedule } from './schedule.js';
 import type { FromOther } from './shared.js';
 import type { Mend, Slip } from './slips.js';
-export type CourseKind = 'review' | 'long' | 'short' | 'paper';
+export type CourseKind = 'review' | 'long' | 'short';
 export declare const COURSE_KINDS: readonly CourseKind[];
 /** 一道已经答了的摸底题。`answer` 是选中的几项连起来，或者自己写的话；null 是「你看着办」。 */
 export interface Told {

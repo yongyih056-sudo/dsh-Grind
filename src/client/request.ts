@@ -8,7 +8,7 @@
 import type { Issue } from '../model/blueprint.js'
 
 const BASE = '/diagnostic-tutor'
-type Group = 'api' | 'lecture' | 'course' | 'study' | 'picture' | 'book' | 'web' | 'obsidian'
+type Group = 'api' | 'lecture' | 'course' | 'study' | 'picture' | 'book' | 'web'
 const TIMEOUT_MS = 8000
 
 interface Envelope {

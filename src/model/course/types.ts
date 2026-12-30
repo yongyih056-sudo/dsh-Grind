@@ -1,7 +1,7 @@
 /**
  * 一门课：先用选择题问清楚情况，再排出一节节课，每节上完有小测，随时能回看。
  *
- * - 四种学法共用这一套：复习（赶在考试前）、长期自学、短时间搞懂、读懂一篇论文。区别只在问什么、排多少节、怎么安排日子。
+ * - 三种学法共用这一套：复习（赶在考试前）、长期自学、短时间搞懂。区别只在问什么、排多少节、怎么安排日子。
  * - 这里只有类型和几个小函数，两边都能直接用；zod 定义在 `schema.ts`，推导在 `guide.ts`。
  */
 import type { Circuit, LabFigure } from '../circuit/plan.js'
@@ -16,8 +16,8 @@ import type { Schedule } from './schedule.js'
 import type { FromOther } from './shared.js'
 import type { Mend, Slip } from './slips.js'
 
-export type CourseKind = 'review' | 'long' | 'short' | 'paper'
-export const COURSE_KINDS: readonly CourseKind[] = ['short', 'long', 'review', 'paper']
+export type CourseKind = 'review' | 'long' | 'short'
+export const COURSE_KINDS: readonly CourseKind[] = ['short', 'long', 'review']
 
 /** 一道已经答了的摸底题。`answer` 是选中的几项连起来，或者自己写的话；null 是「你看着办」。 */
 export interface Told { question: string; answer: string | null }
@@ -76,8 +76,8 @@ export interface Plan { rev: number; note: string; lessons: PlanLesson[]; rules?
 
 /** 开头标准题里「一点没学过」的那一项，界面上的字就是这几个。 */
 export const NEVER_LEARNED: Record<Locale, Record<CourseKind, string>> = {
-  zh: { review: '没学过，第一次接触', long: '完全没接触过', short: '完全没接触过', paper: '完全没接触过' },
-  en: { review: 'Never learned it, this is my first time', long: 'Never touched it', short: 'Never touched it', paper: 'Never touched it' },
+  zh: { review: '没学过，第一次接触', long: '完全没接触过', short: '完全没接触过' },
+  en: { review: 'Never learned it, this is my first time', long: 'Never touched it', short: 'Never touched it' },
 }
 /** 说了一点没学过。这样的人不拿这门课里的东西去考他：考什么都答不上来，也问不出东西。 */
 export const isNewcomer = ({ basics, kind, locale, topic }: Pick<Course, 'basics' | 'kind' | 'locale' | 'topic'>): boolean =>

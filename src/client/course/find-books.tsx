@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { SelectionState, Title } from '../../model/book/textbook.js'
 import type { Course } from '../../model/course/types.js'
-import { ObsidianPicker } from '../book/obsidian.js'
 import { DropHere, PaperPicker, useDropping } from '../book/picker.js'
 import { useBookText } from '../book/text.js'
 import { useWebText } from '../book/web-text.js'
@@ -83,10 +82,10 @@ function Search({ selection, zh }: { selection: SelectionState; zh: boolean }): 
   </div>
 }
 
-/** 选项的号一直不变，摆出来的先后可以换：「不用书」总放最后。4 是「从 Obsidian 选」。 */
-const ORDER = [0, 1, 4, 3, 2] as const
+/** 选项的号一直不变，摆出来的先后可以换：「不用书」总放最后。 */
+const ORDER = [0, 1, 3, 2] as const
 
-function Desk({ course, selection, web, obsidian, onObsidian }: { course: Course; selection: SelectionState; /** 说了要照网上的课学。 */ web: boolean; /** 从 Obsidian 选笔记的框开着。 */ obsidian: boolean; /** 开或者收那个框。 */ onObsidian: (open: boolean) => void }): ReactNode {
+function Desk({ course, selection, web }: { course: Course; selection: SelectionState; /** 说了要照网上的课学。 */ web: boolean }): ReactNode {
   const { sessionId, locale } = course
   const { step, cards = [], topic } = selection
   const zh = locale === 'zh'
@@ -103,14 +102,12 @@ function Desk({ course, selection, web, obsidian, onObsidian }: { course: Course
   return <section className="dt2-book-desk" {...catches}>
     <div className="dt2-biblio-actions">
       {step === 'own' && <button type="button" className="dt2-btn" disabled={busy} onClick={() => void chooseBooks('find')}>{zh ? '帮我找一本' : 'Find me a book'}</button>}
-      {(step === 'own' || obsidian) && <button type="button" className="dt2-btn dt2-btn-quiet" aria-expanded={obsidian} data-dt2-action="obsidian-toggle" onClick={() => onObsidian(!obsidian)}>{zh ? '从 Obsidian 选' : 'Import from Obsidian'}</button>}
       <button type="button" className="dt2-btn dt2-btn-quiet" disabled={busy} data-dt2-action="skip-books" onClick={() => void finish(false)}>{zh ? '先不用书，直接开始' : 'Start without a book'}</button>
     </div>
     {step === 'find' && !!cards.length && <div className="dt2-biblios">
       {cards.map((book, n) => <Card key={book.id} book={book} first={!n} pace={selection.pace} topic={topic ?? ''} i={zh ? 0 : 1} />)}
     </div>}
     {step === 'find' && <Search selection={selection} zh={zh} />}
-    {obsidian && <ObsidianPicker onDone={() => onObsidian(false)} />}
     <div className="dt2-grill-card dt2-book-drop">
       <b>{web ? online.pick : step === 'find' && cards.length ? (zh ? '下载好以后，把文件拖到这里' : 'After downloading, drop the file here') : (zh ? '把教材拖到这里' : 'Drop your book here')}</b>
       <p className="dt2-muted">{web ? online.keep : zh ? '文件留在本机。导师读到哪几页，才把那几页的文字发给模型。' : 'Files stay on this device. Text goes to the model as the tutor reads the selected pages.'}</p>
@@ -130,11 +127,9 @@ export function FindBooks({ course, selection }: { course: Course; selection: Se
   const zh = course.locale === 'zh'
   const ask = selection.step === 'ask'
   const [web, setWeb] = useState(false)
-  const [obsidian, setObsidian] = useState(false)
   const pick = (at: number): void => {
     const choice = ORDER[at]
     setWeb(choice === 3)
-    setObsidian(choice === 4)
     void chooseBooks(choice === 1 ? 'find' : choice === 2 ? 'skip' : 'own')
   }
   useChoiceKeys(ORDER.length, ask && !busy, pick)
@@ -149,8 +144,8 @@ export function FindBooks({ course, selection }: { course: Course; selection: Se
       </div></div>
       {ask ? <div className="dt2-grill-card dt2-grill-options">
         {ORDER.map((choice, at) =>
-          <Choice key={choice} index={at} disabled={busy} data-dt2-book-choice={choice} onPick={() => pick(at)}>{(zh ? ['我有书，放进来', '帮我找一本', '不用书，直接讲', '照网上的一门课学', '从 Obsidian 选'] : ['Add my book', 'Find me a book', 'Start without a book', 'Follow an online course', 'Import from Obsidian'])[choice]}</Choice>)}
-      </div> : <Desk course={course} selection={selection} web={web} obsidian={obsidian} onObsidian={setObsidian} />}
+          <Choice key={choice} index={at} disabled={busy} data-dt2-book-choice={choice} onPick={() => pick(at)}>{(zh ? ['我有书，放进来', '帮我找一本', '不用书，直接讲', '照网上的一门课学'] : ['Add my book', 'Find me a book', 'Start without a book', 'Follow an online course'])[choice]}</Choice>)}
+      </div> : <Desk course={course} selection={selection} web={web} />}
       {error && <p className="dt2-error" role="alert">{copy.failed}</p>}
     </div>
   </div>

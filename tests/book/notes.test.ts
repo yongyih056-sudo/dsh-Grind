@@ -68,7 +68,7 @@ it('长的一章按小节分段，小节也进目录；大标题底下没有字�
   expect(book.chapters.map(({ title, level }) => [title, level])).toEqual([['上篇', 1], ['甲', 2], ['乙', 2], ['下篇', 1]])
   expect(make('标题\n===\n\n字\n\n小的\n---\n字\n\n再一个\n---\n字').book.chapters.map(({ title }) => title)).toEqual(['标题', '小的', '再一个'])
 })
-it('公式里的小于号、星号、下划线不当成记号；Obsidian 的贴图也留一句', () => {
+it('公式里的小于号、星号、下划线不当成记号；贴图也留一句', () => {
   const { book, pages } = make('## 当 $a<b$ 且 $c>d$ 时 <b>重</b>\n$x__y$ 和 $p**q$，$a <b> c$ ![[示意.png]]\n## `a<b>` 与 **粗**\n字')
   expect(book.chapters.map(({ title }) => title)).toEqual(['当 $a<b$ 且 $c>d$ 时 重', 'a<b> 与 粗'])
   expect(pageText(pages[0]!)).toContain('$x__y$ 和 $p**q$，$a <b> c$ [图片：示意.png]')

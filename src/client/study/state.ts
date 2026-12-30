@@ -298,7 +298,7 @@ export async function startTopic(): Promise<void> {
   const brought = broughtNow()
   const topic = draft.topic.trim() || (brought ? titleOf(brought).slice(0, 300) : '')
   // 还在读的、还没勾章节的，先等一等
-  if (!host || starting || !topic || (draft.kind === 'paper' && !brought?.articles.length) || (!brought && trayState(traysNow()) !== 'none')) return
+  if (!host || starting || !topic || (!brought && trayState(traysNow()) !== 'none')) return
   patch({ starting: true, startError: null })
   let sessionId: string | undefined
   try {

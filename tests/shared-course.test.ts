@@ -177,11 +177,12 @@ describe('照着书排的课', () => {
     expect(now.view.lessons[0]!.pages).toEqual({ book: it.book!.id, from: 7, to: 8 })
   })
 
-  it('读论文的课，论文放进来才能开始', async () => {
+  it('别人发来的课带着一份论文，缺的那份也列出来，放进来才用得上', async () => {
     const it = await friend()
     const books = [{ id: 'b0123456789', name: '一篇论文', kind: 'pdf', pages: 9, chapters: [], picks: [[1, 9]], article: true }]
-    await it.post('/import', { file: { format: 'dsh-grind-course', v: 1, topic: '论文', kind: 'paper', locale: 'zh', lessons: [lesson('背景')], books } })
-    expect((await it.post('/plan/confirm', { rev: 1, today: '2026-12-29' })).status).toBe(409)
+    const { view } = (await it.post('/import', { file: { format: 'dsh-grind-course', v: 1, topic: '论文', kind: 'short', locale: 'zh', lessons: [lesson('背景')], books } })).reply
+    expect(view.course.fromOther!.lacks.map(({ name }) => name)).toEqual(['一篇论文'])
+    expect((await it.post('/plan/confirm', { rev: 1, today: '2026-12-29' })).status).toBe(200)
   })
 })
 

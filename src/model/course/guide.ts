@@ -20,7 +20,6 @@ import { gaugeHint, gaugeLines, reviewLines, reviewPlanHint, walkBrief, walkMark
 import { bookLine, examLines, otherLines, partLines, sheets } from './material-lines.js'
 import { isSprint } from './sprint.js'
 import { toldIn } from './level.js'
-import { readerLines } from './reading.js'
 import { examDay, scheduleOf, timingNote } from './schedule.js'
 import { MAX_ROUNDS } from './schema.js'
 import { keepsGoingWrong, pointKey, pointTries, slipLine } from './slips.js'
@@ -161,8 +160,7 @@ export function courseHint(view: CourseView, lecture: LectureView | undefined, a
   }
   if (phase === 'asking') {
     return course.rounds.length === 0
-      ? course.kind === 'paper' ? 'Read the whole paper with book_read first, except the list of references. Then call course_ask once with 2 or 3 multiple-choice questions about what this paper stands on, and stop.'
-        : `${course.books ? 'Look at the learner\'s material with book_read first: the first page or two of each chosen chapter. Then call' : 'Call'} course_ask now with 2 to 4 multiple-choice questions written for this exact topic, then stop.`
+      ? `${course.books ? 'Look at the learner\'s material with book_read first: the first page or two of each chosen chapter. Then call' : 'Call'} course_ask now with 2 to 4 multiple-choice questions written for this exact topic, then stop.`
       : `Stop now and wait. ${asking ? 'Your questions are on the learner\'s screen.' : 'The learner is still answering the standard questions.'}`
   }
   if (phase === 'planning') {
@@ -170,7 +168,7 @@ export function courseHint(view: CourseView, lecture: LectureView | undefined, a
     if (review) return review
     if (course.textbooks?.step === 'skip') return 'Call course_plan now from the answers. The learner chose to proceed without a book. Leave out pages.'
     if (course.textbooks?.step === 'use') return 'Read the chosen chapters with book_read then call course_plan now. Give the selected sheets in pages for every lesson.'
-    return `${course.rounds.length < MAX_ROUNDS && !course.intakeSkippedAt && !isNewcomer(course) ? 'If one unclear answer would really change the route, call course_ask once more with 1 to 3 questions. Otherwise call' : 'Call'} course_plan now${course.books ? `, with the \`pages\` of the ${course.kind === 'paper' ? 'paper that each lesson is about' : 'learner\'s material that each lesson covers'}` : ''}${course.exam ? ', and with "exam": the ids of the chosen topics that each lesson covers' : ''}.`
+    return `${course.rounds.length < MAX_ROUNDS && !course.intakeSkippedAt && !isNewcomer(course) ? 'If one unclear answer would really change the route, call course_ask once more with 1 to 3 questions. Otherwise call' : 'Call'} course_plan now${course.books ? `, with the \`pages\` of the learner's material that each lesson covers` : ''}${course.exam ? ', and with "exam": the ids of the chosen topics that each lesson covers' : ''}.`
   }
   if (phase === 'draft') return 'Stop now. The learner is reading the draft and will confirm it. Call course_plan again only if their latest message asks for a change; to add or split lessons, send only the new ones with "after" or "instead_of".'
   const open = lessons.find(({ id }) => id === course.open)
@@ -200,7 +198,6 @@ const KINDS = {
   review: 'exam review (short of time; this says nothing about whether they ever learned it, so go by what they told you below)',
   long: 'long-term self-study (build it up properly, over many days)',
   short: 'understand it quickly (in one sitting)',
-  paper: 'read a research paper (see READING A PAPER)',
 } as const
 
 /** 讲法和学法各是什么，写在讲课协议里。 */
@@ -315,7 +312,7 @@ export function courseSummary(view: CourseView, lecture: LectureView | undefined
     'What the learner told you (self-report, not proof):',
     ...(told.length ? told.map(({ question, answer }) => `- ${question} → ${answer === null ? '(left it to you)' : answer}`) : ['- nothing yet']),
     ...reviewLines(course),
-    ...(course.kind === 'paper' ? readerLines(course) : phase === 'learning' || phase === 'finished' ? [] : gaugeLines(course)),
+    ...(phase === 'learning' || phase === 'finished' ? [] : gaugeLines(course)),
     ...(phase === 'planning' && examDay(course) ? ['Exam on day ' + examDay(course) + ' if starting today. Finish in time.' + (isNewcomer(course) && !isSprint(course) ? ' Start on day 1 with one prerequisite, a worked example and an independent question before any test.' : '')] : []),
     ...(phase === 'draft' && view.schedule && timingNote(view.schedule) ? [timingNote(view.schedule)] : []),
     ...(course.plan ? [`Route (rev ${course.plan.rev}, last changed by ${course.plan.by}): ${course.plan.note}`, ...units.flatMap(({ name, lessons: list }, u) => [...(name ? [`Unit ${JSON.stringify(name)}${u === farFrom ? ' (from here on, only names)' : ''}:`] : []), ...list.map((lesson) => lessonLine(lesson, course.startOn, misses.get(lesson.id)!, settled, u >= farFrom, namesOf(lesson.id), next !== undefined))])] : []),

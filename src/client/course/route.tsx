@@ -18,7 +18,7 @@ import { useGaugeText } from './gauge-text.js'
 import { ChangeLine, changeIn } from './changed.js'
 import { addedIn, MoreAtEnd } from './more.js'
 import { ScheduleNotice } from './schedule.js'
-import { lacksPaper, Received } from './shared.js'
+import { Received } from './shared.js'
 import { sharedText } from './shared-text.js'
 import { RouteEditor } from './route-edit.js'
 import { askPlan, confirmPlan, freshen, openLesson, pickStop, showList, showNotes, showPiles, useCourse } from './state.js'
@@ -164,7 +164,7 @@ export function Route({ view, onHome, foot }: { readonly view: CourseView; reado
         <AnswerRow key={plan.rev} placeholder={copy.askChange} send={copy.askChangeSend} maxLength={500} disabled={busy || changing} onSend={async (text) => { await askPlan(text) }} />
         <div className="dt2-row">
           <button type="button" className="dt2-btn" data-dt2-action="edit-plan" disabled={busy || changing} onClick={() => setEditing(true)}><Icon name="edit" size={16} />{copy.edit}</button>
-          {draft && <button type="button" className="dt2-btn dt2-btn-accent dt2-btn-lg" data-dt2-action="confirm-plan" disabled={busy || changing || lacksPaper(view)} onClick={() => { void confirmPlan(plan.rev) }}>{rewriting ? copy.changing : copy.confirm}</button>}
+          {draft && <button type="button" className="dt2-btn dt2-btn-accent dt2-btn-lg" data-dt2-action="confirm-plan" disabled={busy || changing} onClick={() => { void confirmPlan(plan.rev) }}>{rewriting ? copy.changing : copy.confirm}</button>}
           {phase === 'finished' && <button type="button" className="dt2-btn dt2-btn-accent dt2-btn-lg" onClick={onHome}>{copy.another}</button>}
         </div>
       </footer>

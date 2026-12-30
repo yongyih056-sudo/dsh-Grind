@@ -1,4 +1,4 @@
-/** 读一篇论文：认得出是论文、找得到图表公式；同一篇，不同的人问法一样、教法不一样；剪一块上白板。走真的接口和真的工具。 */
+/** 认论文：认得出是论文、找得到图表公式；剪一块上白板。走真的接口和真的工具。 */
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -7,34 +7,29 @@ import { COURSE_PREFIX } from '../../src/host/course/http.js'
 import { API_PREFIX as LECTURE_PREFIX } from '../../src/host/lecture/http.js'
 import { PART_ID } from '../../src/model/book/article.js'
 import { between, dissect, sectionsOf } from '../../src/model/book/dissect.js'
-import { READING, readerLines, readerOf } from '../../src/model/course/reading.js'
-import type { Footing, Purpose, Room } from '../../src/model/course/reading.js'
 import { lessonKey } from '../../src/model/course/types.js'
 import type { CourseView } from '../../src/model/course/types.js'
 import type { PageLine } from '../../src/model/book/types.js'
 import type { Segment } from '../../src/model/lecture/types.js'
 import { boot } from '../boot.js'
-import { lesson, QUESTIONS } from '../course-flow.js'
+import { BASICS, lesson, QUESTIONS } from '../course-flow.js'
 import { ARTICLE, page, seedArticle, TITLE } from './article.js'
 import { P2022, seedPapers } from './papers.js'
 import { line, PAGES, seed } from './shelf.js'
 
-/** 这个人对开头三道题怎么答。 */
-const told = (purpose: Purpose, footing: Footing, room: Room, locale: 'zh' | 'en' = 'zh') => (['purpose', 'footing', 'room'] as const).map((one, i) => ({ question: READING[locale][one].question, answer: (READING[locale][one].options as Record<string, string>)[[purpose, footing, room][i]!]! }))
 async function start(more: Record<string, unknown> = {}) {
   const it = await boot()
   const paper = await seedArticle(it.root)
   const book = await seed(it.root)
   const a = await it.agent('a')
   const post = async (path: string, body: Record<string, unknown> = {}) => { const { status, body: reply } = await it.call(`${COURSE_PREFIX}${path}`, { sessionId: 'a', ...body }); return { status, view: reply.view as CourseView } }
-  const opened = await post('/start', { kind: 'paper', topic: `《${TITLE}》`, locale: 'zh', books: [{ id: paper.id, picks: [[1, 4]], article: true }], ...more })
-  const asked = (): string => JSON.stringify([...a.followup.mock.calls, ...a.steer.mock.calls])
-  return { ...it, a, paper, book, post, opened, asked }
+  const opened = await post('/start', { kind: 'short', topic: `《${TITLE}》`, locale: 'zh', books: [{ id: paper.id, picks: [[1, 4]], article: true }], ...more })
+  return { ...it, a, paper, book, post, opened }
 }
-async function teaching(answers = told('grasp', 'basics', 'days')) {
+async function teaching() {
   const it = await start()
   await it.use(it.a, 'course_ask', QUESTIONS)
-  const { view } = await it.post('/basics', { answers })
+  const { view } = await it.post('/basics', { answers: BASICS })
   if (view.asking) await it.post('/answers', { roundId: view.asking.id, answers: [null, null] })
   await it.use(it.a, 'course_plan', { note: '先讲比较', lessons: [lesson('注意力')] })
   await it.post('/plan/confirm', { rev: 1, today: '2026-12-26' })
@@ -130,31 +125,24 @@ describe('认论文', () => {
 })
 
 describe('开课', () => {
-  it('记下论文的名字、几节、几块；导师先读完再问，读论文的规矩给了，课本的规矩不给', async () => {
+  it('记下论文的名字、几节、几块；导师拿得到可以剪的那几块', async () => {
     const it = await start()
     const [own] = it.opened.view.course.books!
     expect(own!.article).toMatchObject({ title: TITLE })
     expect(own!.chapters.map(({ title }) => title)).toContain('2 The comparison step')
-    expect(it.asked()).toContain('我想读懂一篇论文')
     const { text } = await it.sees(it.a)
-    expect(text).toContain('# READING A PAPER')
-    expect(text).not.toContain('# THE LEARNER\'S OWN MATERIAL')
-    expect(text).toContain('Read the whole paper with book_read first')
     expect(text).toContain('f1 (Figure 1, sheet 2)')
     expect(text).toContain('e1 (Equation (1), sheet 2)')
   })
 
-  it('选了读论文却没有论文，开不了课；带着课本一起来的，两份规矩都给', async () => {
+  it('论文和课本一起带来，两份都记在课里，课本的规矩照样给', async () => {
     const it = await start()
-    await it.agent('b')
-    const open = (sessionId: string, books?: object[]) => it.call(`${COURSE_PREFIX}/start`, { sessionId, kind: 'paper', topic: '论文', locale: 'zh', ...(books ? { books } : {}) })
-    expect((await open('b')).status).toBe(400)
-    expect((await open('b', [{ id: it.book.id, picks: [[1, 14]] }])).status).toBe(400)
     const c = await it.agent('c')
-    expect((await open('c', [{ id: it.paper.id, picks: [[1, 4]], article: true }, { id: it.book.id, picks: [[1, 14]] }])).status).toBe(200)
+    const { status } = await it.call(`${COURSE_PREFIX}/start`, { sessionId: 'c', kind: 'short', topic: '论文', locale: 'zh', books: [{ id: it.paper.id, picks: [[1, 4]], article: true }, { id: it.book.id, picks: [[1, 14]] }] })
+    expect(status).toBe(200)
     const { text } = await it.sees(c)
-    expect(text).toContain('# READING A PAPER')
     expect(text).toContain('# THE LEARNER\'S OWN MATERIAL')
+    expect(text).toContain(TITLE)
   })
 })
 
@@ -166,7 +154,7 @@ describe('重启以后', () => {
   }
   const open = async (it: Awaited<ReturnType<typeof boot>>, id: string) => {
     await it.agent('a')
-    return (await it.call(`${COURSE_PREFIX}/start`, { sessionId: 'a', kind: 'paper', topic: `《${TITLE}》`, locale: 'zh', books: [{ id, picks: [[1, 4]], article: true }] })).status
+    return (await it.call(`${COURSE_PREFIX}/start`, { sessionId: 'a', kind: 'short', topic: `《${TITLE}》`, locale: 'zh', books: [{ id, picks: [[1, 4]], article: true }] })).status
   }
   it('照带回归表的论文开的课还在', async () => {
     const it = await boot()
@@ -188,67 +176,17 @@ describe('重启以后', () => {
   })
 })
 
-describe('同一篇，照人来教', () => {
-  const lines = (...one: Parameters<typeof told>): string => readerLines({ basics: told(...one), locale: one[3] ?? 'zh' }).join('\n')
-  it('没接触过、只是好奇的，整篇换成一个好懂的故事，还是要学到真东西', () => {
-    const text = lines('curious', 'never', 'quarter')
-    expect(text).toContain('one easy story around one concrete example')
-    expect(text).toContain('two or three real terms')
-    expect(text).toContain('no more than 15')
-    expect(text).not.toContain('pseudocode')
-  })
-
-  it('行家要看靠不靠得住的，不讲背景；要讲给别人听的，最后排练；要照着做的，说清论文没写的', () => {
-    expect(lines('judge', 'field', 'hour')).toMatch(/comparison is fair[\s\S]*No background/)
-    expect(lines('judge', 'field', 'hour')).not.toContain('easy story')
-    expect(lines('present', 'heard', 'tomorrow')).toContain('the rehearsal')
-    expect(lines('build', 'basics', 'days')).toContain('never say or suggest that you have')
-  })
-
-  it('没接触过、但是要弄懂要考试的，不换成故事，只补用得上的', () => {
-    expect(lines('exam', 'never', 'days')).toContain('right before it is needed')
-    expect(lines('exam', 'never', 'days')).not.toContain('easy story')
-  })
-
-  it('课堂讨论的帮他有自己的看法，要考的才要默写；明天就要的，离不了的都排在今天', () => {
-    expect(lines('class', 'heard', 'tomorrow')).toMatch(/position of their own[\s\S]*day 1, about an hour in all/)
-    expect(lines('class', 'heard', 'tomorrow')).not.toContain('without the paper')
-    expect(lines('exam', 'heard', 'days')).toContain('write it down without the paper')
-  })
-
-  it('英文的答案也认得；自己写的认不出，就不替他猜', () => {
-    expect(readerOf({ basics: told('present', 'field', 'hour', 'en'), locale: 'en' })).toEqual({ purpose: 'present', footing: 'field', room: 'hour' })
-    expect(readerLines({ basics: [{ question: READING.zh.purpose.question, answer: '导师让我看的' }], locale: 'zh' })).toEqual([])
-  })
-
-  it('没接触过的人不拿论文里的东西考他：导师的题只留他答得上来的，直接排课', async () => {
-    const it = await start()
-    await it.use(it.a, 'course_ask', { questions: [{ ...QUESTIONS.questions[0]!, multi: undefined }, { question: '怎么会想看这篇？', options: ['朋友推荐', '新闻里看到'], newcomer: true }].map((one) => JSON.parse(JSON.stringify(one)) as object) })
-    const { view } = await it.post('/basics', { answers: told('curious', 'never', 'quarter') })
-    expect(view.asking!.questions.map(({ question }) => question)).toEqual(['怎么会想看这篇？'])
-    expect((await it.sees(it.a)).text).toContain('About this learner, and so how to teach them this paper:')
-  })
-})
-
 describe('排课', () => {
-  const asked = async (room: Room) => {
+  const asked = async () => {
     const it = await start()
     await it.use(it.a, 'course_ask', QUESTIONS)
-    const { view } = await it.post('/basics', { answers: told('grasp', 'basics', room) })
+    const { view } = await it.post('/basics', { answers: BASICS })
     await it.post('/answers', { roundId: view.asking!.id, answers: [null, null] })
     return it
   }
   const plan = (...lessons: object[]) => ({ note: '先讲比较，训练细节不讲', lessons })
-  it('说好十几分钟，排多了、排到明天就退回去一次；不用写每节照着哪几页', async () => {
-    const it = await asked('quarter')
-    await expect(it.use(it.a, 'course_plan', plan(lesson('注意力'), lesson('多头', 2)))).rejects.toThrow(/40 minutes together[\s\S]*is on day 2/)
-    await it.use(it.a, 'course_plan', plan({ ...lesson('注意力'), minutes: 12 }))
-    expect((await it.call(`${COURSE_PREFIX}/state?sessionId=a`)).body.view).toMatchObject({ phase: 'draft' })
-  })
-
-  it('不照论文的小标题排；写了哪几页的，要在论文里', async () => {
-    const it = await asked('days')
-    await expect(it.use(it.a, 'course_plan', plan(lesson('引言')))).rejects.toThrow('heading of the paper')
+  it('写了哪几页的，要在论文里', async () => {
+    const it = await asked()
     await expect(it.use(it.a, 'course_plan', plan({ ...lesson('注意力'), pages: { book: it.paper.id, from: 3, to: 9 } }))).rejects.toThrow('not all among')
     await it.use(it.a, 'course_plan', plan({ ...lesson('注意力'), pages: { book: it.paper.id, from: 2, to: 2 } }))
   })

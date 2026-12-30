@@ -18,7 +18,7 @@ const Key = z.string().regex(SAFE_KEY)
 export const LessonId = z.string().regex(/^l\d+$/)
 const PauseId = z.string().min(1).max(160)
 export const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-export const CourseKindSchema = z.enum(['review', 'long', 'short', 'paper'])
+export const CourseKindSchema = z.enum(['review', 'long', 'short'])
 export const ANSWER_MAX = 300
 /** 摸底题能选好几个，还能再写一句：全选（5 个，每个最多 120 字）加上自己写的也收得下。 */
 export const PICKED_MAX = 1000

@@ -11,7 +11,7 @@ const zh = {
   from: '导入的课程',
   level: '你的底子',
   named: (name: string) => `《${name}》`,
-  bookHint: '没有也能学', paperHint: '放进来才能开始',
+  bookHint: '没有也能学',
   put: '放进来', putting: '正在读…', putFailed: '没有读成，再放一次。',
   unused: {
     other: (name: string) => `《${name}》不是同一本，没用上。`,
@@ -29,7 +29,7 @@ const en: typeof zh = {
   from: 'Imported',
   level: 'What you know',
   named: (name) => name,
-  bookHint: 'Optional', paperHint: 'Needed to start',
+  bookHint: 'Optional',
   put: 'Add', putting: 'Reading…', putFailed: 'Could not be read. Please try again.',
   unused: {
     other: (name) => `“${name}” is a different book, so it was not used.`,

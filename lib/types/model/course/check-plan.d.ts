@@ -1,7 +1,5 @@
-import type { Room } from './reading.js';
+/** 排课的检查：课名要用专业的叫法，一看就知道学的是什么；目标是他能做到的一件事。不合适就请导师重写一次。 */
 import type { PlanArgs } from './schema.js';
-/** 读论文的课：时间说好了就不能超，也不照论文的小标题排。 */
-export declare function checkReading(lessons: PlanArgs['lessons'], room: Room | undefined): string[];
 /** 对最终排好顺序的首课也要检查，不能靠交换输入顺序或重试绕开。 */
 export declare function firstLoad(lessons: readonly Pick<PlanArgs['lessons'][number], 'kind' | 'points'>[]): string[];
 /**

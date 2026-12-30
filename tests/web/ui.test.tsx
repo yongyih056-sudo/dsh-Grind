@@ -174,9 +174,9 @@ describe('照网上的课学', () => {
   })
 })
 
-it('选教材那一步：五个选项，「不用书」还在最后，编号没变', async () => {
+it('选教材那一步：四个选项，「不用书」还在最后，编号没变', async () => {
   const course = { sessionId: 'a', locale: 'zh', topic: '操作系统' }
   await render(<FindBooks course={course as never} selection={{ step: 'ask' } as never} />)
   const options = [...document.querySelectorAll<HTMLElement>('[data-dt2-book-choice]')]
-  expect(options.map((el) => [el.dataset.dt2BookChoice, el.textContent])).toEqual([['0', 'A我有书，放进来'], ['1', 'B帮我找一本'], ['4', 'C从 Obsidian 选'], ['3', 'D照网上的一门课学'], ['2', 'E不用书，直接讲']])
+  expect(options.map((el) => [el.dataset.dt2BookChoice, el.textContent])).toEqual([['0', 'A我有书，放进来'], ['1', 'B帮我找一本'], ['3', 'C照网上的一门课学'], ['2', 'D不用书，直接讲']])
 })
