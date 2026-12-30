@@ -18,11 +18,11 @@ import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
 
 import { ACTIVITY_DOMAIN, openActivity } from './activity.js'
+import { registerArtHttp } from './art.js'
 import { mountBoardSignal } from './board-signal.js'
 import { bookSide } from './book/mount.js'
 import { attachAnswerCapture } from './capture.js'
-import { courseRoute, courseTools, mountCoursePrompt, registerCourseHttp } from './course/mount.js'
-import type { CourseSide } from './course/mount.js'
+import { courseRoute, courseTools, mountCoursePrompt, registerCourseHttp, type CourseSide } from './course/mount.js'
 import { COURSE_DOMAIN, openCourseStore } from './course/store.js'
 import { registerStudyHttp } from './http-study.js'
 import { API_PREFIX, registerHttp, type WebServerLike } from './http.js'
@@ -105,7 +105,7 @@ export async function apply(ctx: Context): Promise<void> {
   withService(ctx, 'webServer', (target, value) => {
     const server = value as WebServerLike
     target.effect(() => registerStudyHttp(server, study, recall, async (workspaceId) => openRoom(ctx, workspaceId, await models.forCourse()), () => moving.settled(), hostUpdates(ctx), models))
-    target.effect(() => registerSoundHttp(ctx, server))
+    target.effect(() => { const offs = [registerSoundHttp(ctx, server), registerArtHttp(server)]; return () => { for (const off of offs) off() } })
     target.effect(() => registerHttp(server, {
       store,
       tutorRunning: running,

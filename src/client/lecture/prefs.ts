@@ -67,7 +67,7 @@ function stored(): BoardPrefs {
     return {
       font: typeof saved.font === 'string' && cleanName(saved.font) ? cleanName(saved.font) : DEFAULTS.font,
       size: SIZES.find((size) => size === saved.size) ?? DEFAULTS.size,
-      voice: typeof saved.voice === 'string' && /^(system|deepseek|edge):./.test(saved.voice) ? saved.voice.slice(0, 120) : DEFAULTS.voice,
+      voice: typeof saved.voice === 'string' && /^(system|deepseek|edge|neutts|moss|qwen3):./.test(saved.voice) ? saved.voice.slice(0, 120) : DEFAULTS.voice,
       trying: TRYING.find((one) => one === saved.trying) ?? DEFAULTS.trying,
       sound: saved.sound !== false,
       read: saved.read === true,

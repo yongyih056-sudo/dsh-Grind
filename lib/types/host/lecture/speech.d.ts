@@ -9,6 +9,30 @@ export declare const EDGE_VOICES: {
     readonly 'edge:yunyang': "zh-CN-YunyangNeural";
     readonly 'edge:yunxi': "zh-CN-YunxiNeural";
 };
+/** NeuTTS Mini 1 的本地离线音色（本机 python + neutts 包），输出 WAV，不联网。 */
+export declare const NEUTTS_VOICES: {
+    readonly 'neutts:mei': "mei";
+    readonly 'neutts:wei': "wei";
+    readonly 'neutts:hao': "hao";
+};
+/** MOSS-TTS-Nano 的本地离线音色（常驻服务 127.0.0.1:18765，48kHz 立体声 WAV）。 */
+export declare const MOSS_VOICES: {
+    readonly 'moss:xiaoyu': "Xiaoyu";
+    readonly 'moss:yuewen': "Yuewen";
+    readonly 'moss:lingyu': "Lingyu";
+};
+/** Qwen3-TTS 0.6B CustomVoice 的本地离线音色（常驻服务 127.0.0.1:18766，24kHz WAV，纯 CPU）。 */
+export declare const QWEN3_VOICES: {
+    readonly 'qwen3:vivian': "Vivian";
+    readonly 'qwen3:serena': "Serena";
+    readonly 'qwen3:unclefu': "UncleFu";
+    readonly 'qwen3:ryan': "Ryan";
+    readonly 'qwen3:aiden': "Aiden";
+    readonly 'qwen3:onoanna': "OnoAnna";
+    readonly 'qwen3:sohee': "Sohee";
+    readonly 'qwen3:eric': "Eric";
+    readonly 'qwen3:dylan': "Dylan";
+};
 /** `offline`：根本没连上。`failed`：连上了，对方出了错，或者回来的不是声音。 */
 export type SpeechProblem = 'no-account' | 'no-balance' | 'busy' | 'offline' | 'failed';
 export declare class SpeechError extends Error {

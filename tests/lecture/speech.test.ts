@@ -212,8 +212,8 @@ describe('界面这边', () => {
   })
 })
 
-describe('edge-tts 免费音色', () => {
-  it('收 edge: 音色，回 MP3；不认识的 edge 音色还是 400', async () => {
+describe('免费音色（edge-tts / NeuTTS / MOSS / Qwen3）', () => {
+  it('桥接音色都收：edge 回 MP3，其余回 WAV；不认识的音色还是 400', async () => {
     const spoken: string[] = []
     const stub = { speak: async (_text: string, voice: string) => { spoken.push(voice); return wav() }, keys: { ready: async () => false, key: async () => undefined } }
     const handler = createVoiceHandler(stub as never)
@@ -226,7 +226,10 @@ describe('edge-tts 免费音色', () => {
     const edge = await call({ text: '你好', voice: 'edge:xiaoxiao' })
     expect(edge.statusCode).toBe(200)
     expect(edge.headers['content-type']).toBe('audio/mpeg')
+    expect((await call({ text: '你好', voice: 'neutts:mei' })).headers['content-type']).toBe('audio/wav')
+    expect((await call({ text: '你好', voice: 'moss:xiaoyu' })).statusCode).toBe(200)
+    expect((await call({ text: '你好', voice: 'qwen3:vivian' })).headers['content-type']).toBe('audio/wav')
     expect((await call({ text: '你好', voice: 'edge:nope' })).statusCode).toBe(400)
-    expect(spoken).toEqual(['edge:xiaoxiao'])
+    expect(spoken).toEqual(['edge:xiaoxiao', 'neutts:mei', 'moss:xiaoyu', 'qwen3:vivian'])
   })
 })

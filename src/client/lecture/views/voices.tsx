@@ -11,6 +11,9 @@ import { useText } from '../text.js'
 import { chosenVoice, listVoices } from '../voice.js'
 
 const EDGE_IDS = ['xiaoxiao', 'xiaoyi', 'yunyang', 'yunxi'] as const
+const NEUTTS_IDS = ['mei', 'wei', 'hao'] as const
+const MOSS_IDS = ['xiaoyu', 'yuewen', 'lingyu'] as const
+const QWEN3_IDS = ['vivian', 'serena', 'unclefu', 'ryan', 'aiden', 'onoanna', 'sohee', 'eric', 'dylan'] as const
 
 /** `ownOnly`：只列电脑自带的，存成文件的课用。 */
 export function VoicePick({ locale, ownOnly = false }: { readonly locale: Locale; readonly ownOnly?: boolean }): ReactNode {
@@ -49,6 +52,15 @@ export function VoicePick({ locale, ownOnly = false }: { readonly locale: Locale
           {!ownOnly && <>
             <optgroup label={copy.edgeVoices}>
               {EDGE_IDS.map((id) => <option key={id} value={`edge:${id}`}>{copy.edgeNames[id]}</option>)}
+            </optgroup>
+            <optgroup label={copy.neuttsVoices}>
+              {NEUTTS_IDS.map((id) => <option key={id} value={`neutts:${id}`}>{copy.neuttsNames[id]}</option>)}
+            </optgroup>
+            <optgroup label={copy.mossVoices}>
+              {MOSS_IDS.map((id) => <option key={id} value={`moss:${id}`}>{copy.mossNames[id]}</option>)}
+            </optgroup>
+            <optgroup label={copy.qwen3Voices}>
+              {QWEN3_IDS.map((id) => <option key={id} value={`qwen3:${id}`}>{copy.qwen3Names[id]}</option>)}
             </optgroup>
             <optgroup label={ready === false ? copy.cloudLocked : copy.cloudVoices}>
               {CLOUD_VOICES.map((id) => <option key={id} value={`deepseek:${id}`} disabled={ready === false}>{copy.cloudNames[id]}</option>)}

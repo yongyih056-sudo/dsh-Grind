@@ -28,7 +28,7 @@ function Page({ lesson }: { readonly lesson: SharedLesson }): ReactNode {
       <style>{STYLES + SHARE_STYLES}</style>
       <div className="dt2-wb-root"><Stage api={api} shared /></div>
       <footer className="dt2-shared-foot">
-        <span>{copy.sharedMade}<a href="https://github.com/yongyih056-sudo/dsh-Grind" target="_blank" rel="noreferrer noopener">{copy.sharedPlugin}</a></span>
+        <span>{copy.sharedMade}{copy.sharedPlugin}</span>
         <span>{copy.sharedArt}</span>
       </footer>
     </main>

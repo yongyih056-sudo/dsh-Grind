@@ -22,7 +22,7 @@ export type CloudProblem = 'no-account' | 'no-balance' | 'busy' | 'offline' | 'f
 /** 这几种过一会儿可能就好了，说一声就够。 */
 export const PASSING = ['busy', 'offline', 'failed', 'lost'] as const satisfies readonly CloudProblem[]
 /** 宿主端能合成的音色：DeepSeek 云端的 `stella`/`tide`，或本机桥接的 `edge:` 音色。原样交给宿主。 */
-export type HostVoice = CloudVoice | `edge:${string}`
+export type HostVoice = CloudVoice | `${'edge' | 'neutts' | 'moss' | 'qwen3'}:${string}`
 
 export async function cloudReady(): Promise<boolean> {
   try { return ((await (await fetch(`${BASE}/state`)).json()) as { ready?: boolean }).ready === true } catch { return false }
@@ -82,7 +82,7 @@ export function cloudVoice(id: HostVoice, backup: Voice | undefined, onTrouble: 
         stop = instead()
       }
       // edge-tts 要起 python 子进程再联网，头一句可能慢一些，多等一会儿再算忙
-      const wait = id.startsWith('edge:') ? (missed > 0 ? 4_000 : 90_000) : (missed > 0 ? WAIT_AGAIN_MS : WAIT_MS)
+      const wait = /^(?:edge|neutts|moss|qwen3):/.test(id) ? (missed > 0 ? 4_000 : 90_000) : (missed > 0 ? WAIT_AGAIN_MS : WAIT_MS)
       const late = setTimeout(() => giveUp('busy'), wait)
       load(text).then((url) => { if (live && !given) stop = play(url, text, options, () => { clearTimeout(late); missed = 0 }, () => giveUp('failed')) }, (error: Error) => giveUp(error.message))
       return () => { live = false; clearTimeout(late); stop() }

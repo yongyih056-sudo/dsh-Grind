@@ -1,15 +1,7 @@
 {
-  "name": "@yongyih056/dsh-grind",
+  "name": "dsh-grind",
   "version": "0.4.2",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/yongyih056-sudo/dsh-Grind.git"
-  },
-  "homepage": "https://github.com/yongyih056-sudo/dsh-Grind#readme",
-  "bugs": {
-    "url": "https://github.com/yongyih056-sudo/dsh-Grind/issues"
-  },
   "type": "module",
   "license": "SEE LICENSE IN NOTICE",
   "engines": {

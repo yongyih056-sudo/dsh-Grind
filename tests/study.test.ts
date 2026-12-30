@@ -8,6 +8,7 @@ import { BOOK_PREFIX } from '../src/host/book/http.js'
 import { WEB_PREFIX } from '../src/host/web/http.js'
 import { OBSIDIAN_PREFIX } from '../src/host/obsidian/http.js'
 import { COURSE_PREFIX } from '../src/host/course/http.js'
+import { ART_PREFIX } from '../src/host/art.js'
 import { STUDY_PREFIX } from '../src/host/http-study.js'
 import { API_PREFIX } from '../src/host/http.js'
 import { API_PREFIX as LECTURE_PREFIX } from '../src/host/lecture/http.js'
@@ -117,7 +118,7 @@ describe('学习模式', () => {
 
   it('没登录的请求一律拒绝', async () => {
     const { routes } = await boot()
-    expect(routes.map(({ path, auth }) => [path, auth])).toEqual([[STUDY_PREFIX, 'required'], [VOICE_PREFIX, 'required'], [HEAR_PREFIX, 'required'], [API_PREFIX, 'required'], [PICTURE_PREFIX, 'required'], [SHARE_PREFIX, 'required'], [LECTURE_PREFIX, 'required'], [BOOK_PREFIX, 'required'], [WEB_PREFIX, 'required'], [OBSIDIAN_PREFIX, 'required'], [COURSE_PREFIX, 'required']])
+    expect(routes.map(({ path, auth }) => [path, auth])).toEqual([[STUDY_PREFIX, 'required'], [VOICE_PREFIX, 'required'], [HEAR_PREFIX, 'required'], [ART_PREFIX, 'required'], [API_PREFIX, 'required'], [PICTURE_PREFIX, 'required'], [SHARE_PREFIX, 'required'], [LECTURE_PREFIX, 'required'], [BOOK_PREFIX, 'required'], [WEB_PREFIX, 'required'], [OBSIDIAN_PREFIX, 'required'], [COURSE_PREFIX, 'required']])
     for (const route of routes) {
       const res = { statusCode: 200, setHeader() {}, end() {} }
       await route.handler({ method: 'GET', url: `${route.path}/topics`, headers: {} } as unknown as IncomingMessage, res as unknown as ServerResponse, undefined)

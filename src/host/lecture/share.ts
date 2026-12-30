@@ -13,6 +13,7 @@ import { z } from 'zod'
 
 import { lessonModels, lessonPlayer } from './player.js'
 import { illustrations } from './art.js'
+import { ART_PREFIX, uiArtDataUrl } from '../art.js'
 import { SAFE_KEY } from '../../model/lecture/schema.js'
 import type { LectureView, Picture, SavedNotes, Segment, SharedLesson } from '../../model/lecture/types.js'
 import type { WebServerLike } from '../http.js'
@@ -26,7 +27,7 @@ export const SHARE_PREFIX = '/diagnostic-tutor/share'
 /** 编译以后在 `lib/host/lecture/`，播放器在 `lib/`。 */
 const PLAYER = new URL('../../share.js', import.meta.url)
 const MAX_BODY = 512 * 1024
-const Body = z.strictObject({ key: z.string().regex(SAFE_KEY), cover: z.string().max(400_000).regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/).optional() })
+const Body = z.strictObject({ key: z.string().regex(SAFE_KEY), cover: z.string().max(400_000).regex(/^(?:data:image\/webp;base64,[A-Za-z0-9+/]+=*|\/diagnostic-tutor\/art\/[a-z0-9-]+\.webp)$/).optional() })
 /** 存笔记：白板当时多宽、什么字、多大，和排课时说好要学的几点。 */
 const Keep = z.strictObject({ key: z.string().regex(SAFE_KEY), look: z.strictObject({ width: z.number().int().min(200).max(2000), font: z.string().max(80), size: z.enum(['small', 'medium', 'large']) }), points: z.array(z.string().max(500)).max(40).optional() })
 
@@ -116,7 +117,13 @@ export function createShareHandler(store: Pick<LectureStore, 'view' | 'jots'>, p
       const body = await bodyOf(req, Body)
       if (!body) return fail(res, 400, 'invalid-input')
       const view = store.view(body.key)
-      lesson = view && { ...await sharedOf(view, pictures), cover: body.cover }
+      // 界面给的是宿主插画路由的地址时，宿主自己读成 data URL 放进文件（文件离线也能看封面）。
+      let cover = body.cover
+      if (cover && !cover.startsWith('data:')) {
+        cover = await uiArtDataUrl(cover.slice(ART_PREFIX.length + 1))
+        if (!cover) return fail(res, 400, 'invalid-input')
+      }
+      lesson = view && { ...await sharedOf(view, pictures), ...(cover === undefined ? {} : { cover }) }
       if (lesson?.parts.length === 0) lesson = undefined
     } else if (what === '/notes') {
       const body = await bodyOf(req, Keep)

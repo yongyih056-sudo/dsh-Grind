@@ -83,7 +83,7 @@ export async function listVoices(locale: Locale): Promise<{ name: string; good: 
 export async function chosenVoice(locale: Locale, choice: string, onTrouble: (problem: CloudProblem) => void): Promise<Voice | undefined> {
   const own = await systemVoice(locale, choice.startsWith('system:') ? choice.slice(7) : undefined)
   const cloud = CLOUD_VOICES.find((id) => choice === `deepseek:${id}`)
-  const bridged = /^edge:./.test(choice)
+  const bridged = /^(?:edge|neutts|moss|qwen3):./.test(choice)
   const found = cloud ? cloudVoice(cloud, own, onTrouble) : bridged ? cloudVoice(choice as HostVoice, own, onTrouble) : own
   const voice = found && steady(found, () => { onTrouble('lost') })
   return voice && locale === 'zh' ? wellRead(voice) : voice

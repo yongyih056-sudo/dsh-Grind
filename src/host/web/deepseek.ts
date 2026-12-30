@@ -32,7 +32,7 @@ const Found = z.object({ results: z.array(z.object({
   title: z.string(), url: z.string(), snippet: z.string().catch(''), summary: z.string().catch(''), content: z.string().catch(''), date: z.string().nullable().catch(null),
 })) })
 const Read = z.object({ title: z.string().catch(''), content: z.string() })
-const wanted = (path: 'search' | 'fetch') => ({ consumer: '@yongyih056/dsh-grind', accepts: ['account', 'api-key'], billing: 'auto', destination: { path: `/v1/tools/${path}` } })
+const wanted = (path: 'search' | 'fetch') => ({ consumer: 'dsh-grind', accepts: ['account', 'api-key'], billing: 'auto', destination: { path: `/v1/tools/${path}` } })
 const troubleOf = (status: number): WebTrouble =>
   status === 401 ? 'no-key' : status === 402 ? 'no-balance' : status === 429 || status === 503 ? 'busy' : status === 400 || status === 403 || status === 404 ? 'refused' : 'failed'
 
@@ -47,7 +47,7 @@ export function hostDeepSeek(ctx: Context, send: typeof fetch = fetch): DeepSeek
       response = await send(grant.endpoint, {
         // 换了地址就不跟过去：请求头只该交给 DeepSeek
         method: 'POST', redirect: 'error', body: JSON.stringify(body), signal: grant.revoked ? AbortSignal.any([signal, grant.revoked]) : signal,
-        headers: { ...grant.headers, 'content-type': 'application/json', accept: 'application/json', 'user-agent': '@yongyih056/dsh-grind' },
+        headers: { ...grant.headers, 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'dsh-grind' },
       })
     } catch { throw new DeepSeekError('failed') }
     if (!response.ok) {

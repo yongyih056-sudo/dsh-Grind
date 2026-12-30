@@ -54,7 +54,20 @@ const CLIENT_EXTERNALS = [
 /** 存成文件的课只带讲课时用得到的三张小头像、五张反应和方框里的小图。封面由界面挑好那一张一起放进去，别的画不带，文件才不会太大。 */
 const onlyFaces = {
   name: 'only-faces',
-  load: (id: string) => (/\/ui\/art\/(?!(?:tutor-(?:calm|talk|think)|(?:react|thing)-\w+)\.webp)[\w-]+\.webp$/.test(id) ? { code: "export default ''", moduleType: 'js' as const } : null),
+  load: (id: string) => (/\/ui\/art\/(?!(?:tutor-(?:calm|talk|think)|(?:react|thing)-\w+)\.webp)[\w-]+\.webp$/.test(id.replaceAll('\\', '/')) ? { code: "export default ''", moduleType: 'js' as const } : null),
+}
+
+/**
+ * 界面的插画（封面、小图、头像）不内嵌进 client.js：模块值换成宿主路由上的地址，
+ * 浏览器用到哪张才取哪张（路由见 `src/host/art.ts`，文件拷到 `lib/art/`）。
+ * 分享文件是离线单文件，仍走 `onlyFaces` + data URL，不经过这里。
+ */
+const artUrls = {
+  name: 'art-urls',
+  load: (id: string) => {
+    const match = /\/ui\/art\/([\w-]+)\.webp$/.exec(id.replaceAll('\\', '/'))
+    return match ? { code: `export default '/diagnostic-tutor/art/${match[1]}.webp'`, moduleType: 'js' as const } : null
+  },
 }
 
 /**
@@ -84,12 +97,13 @@ export default defineConfig([
     clean: false,
     define: { __GRIND_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
     loader: { '.webp': 'dataurl', '.woff2': 'dataurl' },
-    copy: [{ from: 'src/host/lecture/bridge/edge-tts-bridge.py', to: 'lib/host/lecture' }],
+    plugins: [artUrls],
+    copy: [{ from: 'src/client/ui/art/*.webp', to: 'lib/art' }, { from: 'src/host/lecture/bridge/*.py', to: 'lib/host/lecture' }],
     // `deps.neverBundle` is the current spelling of the old `external` option.
     deps: { neverBundle: CLIENT_EXTERNALS, alwaysBundle: ['katex'] },
     outputOptions: {
       entryFileNames: 'client.js',
-      banner: "window.__ModuleLoader__.load({ id: '@yongyih056/dsh-grind', factory: (require) => {",
+      banner: "window.__ModuleLoader__.load({ id: 'dsh-grind', factory: (require) => {",
       footer: 'return module.exports; } });',
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },

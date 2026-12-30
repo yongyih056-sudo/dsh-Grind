@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react'
 
+import './art/fallback.js'
 import ai from './art/ai.webp'
 import art from './art/art.webp'
 import astronomy from './art/astronomy.webp'

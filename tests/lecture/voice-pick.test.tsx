@@ -42,14 +42,16 @@ it('填了 API Key：和原来一样能选，写明从余额里扣', async () =>
   expect(ready.hint).toContain('余额')
 })
 
-it('列出 edge-tts 免费音色组，不填 API Key 也能选', async () => {
+it('列出三组本地免费音色（edge-tts / NeuTTS / MOSS / Qwen3），不填 API Key 也能选', async () => {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ok: true, ready: false })))
   setBoardPrefs({ voice: '' })
   await act(async () => { root.render(<VoicePick locale="zh" />) })
   const groups = [...box.querySelectorAll('optgroup')].map((one) => one.label)
-  expect(groups).toEqual(['电脑自带（免费）', 'edge-tts（免费·联网）', 'DeepSeek 语音（要先填 API Key）'])
+  expect(groups).toEqual(['电脑自带（免费）', 'edge-tts（免费·联网）', 'NeuTTS 本地离线（免费）', 'MOSS-TTS-Nano 本地离线（免费）', 'Qwen3-TTS 本地离线（免费）', 'DeepSeek 语音（要先填 API Key）'])
   const values = [...box.querySelectorAll('option')].map((one) => one.value)
-  for (const id of ['edge:xiaoxiao', 'edge:xiaoyi', 'edge:yunyang', 'edge:yunxi']) expect(values).toContain(id)
-  expect([...box.querySelectorAll('optgroup')][1]!.querySelectorAll('option').length).toBe(4)
-  expect([...[...box.querySelectorAll('optgroup')][1]!.querySelectorAll('option')].every((one) => !one.disabled)).toBe(true)
+  expect(values).toContain('edge:xiaoxiao')
+  expect(values).toContain('neutts:mei')
+  expect(values).toContain('moss:xiaoyu')
+  expect(values).toContain('qwen3:vivian')
+  expect([...box.querySelectorAll('optgroup')].slice(1, 5).flatMap((one) => [...one.querySelectorAll('option')]).every((one) => !one.disabled)).toBe(true)
 })
