@@ -23,6 +23,27 @@ const Word = z.string().min(1).max(200)
 /** 学习者点了头：请谁认、认哪几张。 */
 const Read = z.object({ picks: Chosen.optional(), id: z.string().regex(BOOK_ID), from: z.number().int().min(1), to: z.number().int().min(1), by: z.union([z.literal('mac'), z.object({ provider: Word, model: Word, name: Word })]) })
 
+/** 几张照片按 `sizes` 收：先开好一块总大小的内存边收边填，不再攒一堆再拼一遍。 */
+async function photosOf(req: IncomingMessage, sizes: readonly number[], most: number): Promise<Buffer[] | undefined> {
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  if (sizes.length === 0 || sizes.length > MOST_PHOTOS || !sizes.every((size) => Number.isInteger(size) && size > 0) || total > most) return undefined
+  const all = Buffer.allocUnsafe(total)
+  let at = 0
+  let seen = 0
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    seen += chunk.length
+    if (seen > most) throw new BookError('too-big')
+    // 比说好的张数多出来的部分不收，最后对不上就按格式不对退回去
+    if (at + chunk.length > total) continue
+    chunk.copy(all, at); at += chunk.length
+  }
+  if (at !== total) return undefined
+  const out: Buffer[] = []
+  let from = 0
+  for (const size of sizes) { out.push(all.subarray(from, from + size)); from += size }
+  return out
+}
+
 async function bytesOf(req: IncomingMessage, most: number): Promise<Buffer> {
   const chunks: Buffer[] = []
   let size = 0
@@ -65,10 +86,9 @@ export function createBookHandler({ books, scans, used, uploadBytes = () => MAX_
         // 几张照片接在一起送来，`sizes` 写着每张多大
         case 'POST /photos': {
           const sizes = (url.searchParams.get('sizes') ?? '').split(',').map(Number)
-          const all = await bytesOf(req, Math.min(MAX_BYTES.photos, uploadBytes()))
-          if (sizes.length > MOST_PHOTOS || !sizes.every((size) => Number.isInteger(size) && size > 0) || sizes.reduce((sum, size) => sum + size, 0) !== all.length) return fail(res, 400, 'invalid-input')
-          let at = 0
-          return await added(res, books.addPhotos(sizes.map((size) => all.subarray(at, at += size)), url.searchParams.get('name') ?? ''))
+          const photos = await photosOf(req, sizes, Math.min(MAX_BYTES.photos, uploadBytes()))
+          if (!photos) return fail(res, 400, 'invalid-input')
+          return await added(res, books.addPhotos(photos, url.searchParams.get('name') ?? ''))
         }
         // 学习者在 DSH 里正看着这个文件，点了「学这份」
         case 'POST /import': {

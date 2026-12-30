@@ -10,7 +10,7 @@ import { post, request } from '../request.js'
 const EVERY_MS = 1500
 /** 插件重载时可能收不到回话。到时给手动核对步骤，不猜安装结果。 */
 const LIMIT_MS = 6 * 60_000
-const KEY = 'dsh-grind.updating'
+const KEY = 'yongyih056.dsh-grind.updating'
 
 /** 点更新之前是哪一版。没在更新、或者记了太久，就没有。 */
 export function updatingFrom(): string | null {

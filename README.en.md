@@ -112,7 +112,7 @@ The interface is available in English and Chinese.
 You need DSH `0.3.0-rc.2` or later. Word, PowerPoint, scans and photos need `0.3.0-rc.5`; on older versions, save Word and PowerPoint files as PDF. On DSH 0.4, use DSH-Grind 0.2.4 or later; with older versions, new courses end up in the session list on the left. On DSH 0.4.1, including `0.4.1-alpha.1`, use DSH-Grind 0.4.2 or later; with older versions, new courses won't run.
 
 1. In DSH, open the plugins page from the left sidebar and choose to add a plugin.
-2. Enter `dsh-grind` and install. All lowercase, with no `@` or username in front. `https://github.com/SenmuuuuW/dsh-Grind` works too. This step needs a connection.
+2. Enter `@yongyih056/dsh-grind` (the package name of this fork; it is not the official `dsh-grind` on npm), or the repository URL `https://github.com/yongyih056-sudo/dsh-Grind`. This step needs a connection.
 3. Enable it. A learning entry shows up in the sidebar after a few seconds.
 
 <details>
@@ -134,7 +134,7 @@ If the download turned into a `.tar`, your browser unpacked it; use another brow
 
 Finish your lesson before updating. Open the notice at the top right of Learn, check the version and choose Update. Quit and reopen DSH if asked.
 
-If installation fails, DSH or the plugin will try to restore the previous version. Check the Plugins page. If DSH-Grind is missing, install `dsh-grind` again. Courses are stored separately on this device.
+If installation fails, DSH or the plugin will try to restore the previous version. Check the Plugins page. If DSH-Grind is missing, install `@yongyih056/dsh-grind` again. Courses are stored separately on this device.
 
 Version 0.3.2 and earlier don't have this button, so you need to update by hand once: uninstall the old version (0.2.4 and earlier are listed as "Grind"), install the new one, then quit DSH completely and open it again, or you'll still see the old one.
 

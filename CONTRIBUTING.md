@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.en.md) · [使用说明](docs/guide.md) · [开发说明](docs/development.md) · [行为准则](CODE_OF_CONDUCT.md)
 
-欢迎来改进这块白板。即使不写代码，也可以把「听到哪一句跟不上了」写进 [Issue](https://github.com/SenmuuuuW/dsh-Grind/issues/new/choose)。请用自编的例子，别贴真实学习记录。发现安全或隐私问题，请走[私下报告渠道](SECURITY.md)。
+欢迎来改进这块白板。即使不写代码，也可以把「听到哪一句跟不上了」写进 [Issue](https://github.com/yongyih056-sudo/dsh-Grind/issues/new/choose)。请用自编的例子，别贴真实学习记录。发现安全或隐私问题，请走[私下报告渠道](SECURITY.md)。
 
 ## 先决定怎么提
 
@@ -12,7 +12,7 @@
 
 ## 装好并看到白板
 
-只想用？在 DeepSeek Harness（DSH）的「插件 → 添加插件」里填 `dsh-grind`，安装并启用。
+只想用？在 DeepSeek Harness（DSH）的「插件 → 添加插件」里填 `@yongyih056/dsh-grind`（或仓库地址 `https://github.com/yongyih056-sudo/dsh-Grind`），安装并启用。
 
 本地开发推荐 Node.js 24、pnpm 11.7.0 和 DSH 桌面版 `0.3.0-rc.2` 或更新版本。完整版本范围见 [package.json](package.json)。Word、PPT 和模型读图需要 DSH `0.3.0-rc.5` 或更新版本。
 

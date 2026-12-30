@@ -161,3 +161,24 @@
 - 已用 DSH 自带 pnpm 重装到 profile：`github:yongyih056-sudo/dsh-Grind#7fde7e8455237a4cbf86e2a1f24d0d794610dfe4`，`node_modules/dsh-grind` 0.4.2。
 - 装好后的副本实测：`lib/host/book/replace.js`、`lib/host/lecture/edge-tts-bridge.py` 在；表格对账 `3×10^1`/`30` 报错、`9` 不报；`update.view()` 返回 `{current:'0.4.2', latest:null, able:true}`（fork 版本号没变所以不提示新版，也不再去问 npm）；edge-tts 从已装副本合成成功（9792 字节 MP3，约 3.1 秒）。DSH 已重启（5 个进程）。
 - profile 备份：`package.json.bak-20261230-1140`、`pnpm-lock.yaml.bak-20261230-1140`。
+
+## 2026-12-30 · 第 3 轮（剩余问题 + 侧栏入口 + 与上游彻底区分）
+
+### ① 剩余问题
+
+- **认字和画页写同一张图**（`src/host/book/shelf.ts`、`src/host/book/replace.ts`）：新增 `Writer`，同一个文件按调用顺序一份一份换（草稿名带 `randomUUID()`），`draw` 先排、`learn` 后写，后来认字时转正的图不会被先前的画页盖回去。
+- **`POST /photos` 攒完再拼**（`src/host/book/http.ts`）：按 `sizes` 先开一块总大小的内存边收边填；收到的比说好的多或少于 `sizes` 之和都回 400 `invalid-input`（超过上限仍回 422 `too-big`）。
+- **`Study.carry` 的写没进队列**（`src/host/study.ts`）：`carry` 整段进 `#serial`。
+- **学习记录的写盘重新设计**（`src/host/study.ts`）：第 2 轮把「算新记录」也挪进队列，导致 `during()` 不 await 的 `enter()` 不再同步生效（`study.test.ts`「忙的时候切过去又切回来」间歇失败）。现在改成：内存状态照旧**同步**更新（马上生效），盘上的写排进 `#flush(sessionId)` 队列，执行时写**当下最新**的一条；写失败把内存改回去（没被别人改过的话）并抛错。`remove`/`restore`/`arrange` 都走这一套，「删掉的同时在记」仍不会复活（`carry.test.ts` 覆盖）。
+
+### ② DSH 左栏「学习」入口
+
+查了 DSH 0.4.x 的 `ui-sidebar`：侧栏入口的「未固定」列表只存在内存里（`createPanelPins()` 初始为空 → 所有入口默认固定），插件重载即重置、不读 localStorage。本插件注册在 `sidebar.panellist`（`id: diagnostic-tutor-board`，`order: 42`），装好启用后左栏直接显示「学习」，不会落进「更多」——默认就是固定状态，不需要改 DSH。本轮改名后重装实测入口正常。
+
+### ③ 与上游彻底区分
+
+- 包名：`dsh-grind` → **`@yongyih056/dsh-grind`**（`package.json`、`cordis.patch.yml`、`tsdown.config.ts` 客户端 bundle id、`dsh-plugin.naming.json` 的 namespace/coordinate/packageName、`src/host/update.ts` 的 `NAME` 与 `Symbol.for`、`src/client/study/update.ts` 的 sessionStorage key、更新失败提示文案、`src/host/web/deepseek.ts` 的 consumer 与 user-agent、相关测试）。
+- 仓库链接：`package.json` 的 repository/homepage/bugs、`about.tsx`、分享页页脚、README（中英）、CONTRIBUTING（中英）、SECURITY、issue 模板 → `https://github.com/yongyih056-sudo/dsh-Grind`；README 的安装步骤改成填 `@yongyih056/dsh-grind` 或仓库地址。
+- 保留不动的：`SHARED_FORMAT = 'dsh-grind-course'`（已分享的课程文件格式，改了旧文件读不了）、`NOTICE`/授权署名与插画出处（许可要求）、内部 id `diagnostic-tutor*`（路由与本地数据目录，改了旧数据找不到）。
+- 效果：npm 上的官方 `dsh-grind` 与本包不是同一个名字，DSH 的更新按钮也只会去 `yongyih056-sudo/dsh-Grind` 的新提交；上游更新再也套不到这份上。
+- 版本号仍是 `0.4.2`（fork 发新版时抬 `package.json` 的 version 即可触发更新提示）。

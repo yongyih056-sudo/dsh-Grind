@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import type { Context } from '@deepseek-ai/cordis'
 import type { UpdatePhase, UpdateView } from '../model/update.js'
 
-const NAME = 'dsh-grind'
+const NAME = '@yongyih056/dsh-grind'
 const FORK = 'yongyih056-sudo/dsh-Grind'
 const REGISTRIES = ['https://registry.npmjs.org/', 'https://registry.npmmirror.com/']
 const FRESH_MS = 6 * 3600_000
@@ -28,7 +28,7 @@ export interface PluginManager {
 }
 interface Shared { phase: UpdatePhase; latest?: string; askedAt?: number }
 
-const shared = ((globalThis as Record<symbol, unknown>)[Symbol.for('dsh-grind.update')] ??= { phase: 'idle' }) as Shared
+const shared = ((globalThis as Record<symbol, unknown>)[Symbol.for('yongyih056.dsh-grind.update')] ??= { phase: 'idle' }) as Shared
 const ownVersion = (): string => (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 /** 只比正式版的三个数。 */

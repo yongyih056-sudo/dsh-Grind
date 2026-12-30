@@ -13,7 +13,7 @@ const zh = {
     fresh: (version: string) => `有新版 ${version}`, updateNow: '更新', updateAgain: '再试一次', reload: '重新打开页面', howTo: '看更新步骤',
     updated: (version: string) => `已经更新到 ${version}`, updateNote: '先上完这节课再更新。更新时页面会短暂关闭，按提示重新打开 DSH。课程保存在本机。', updateByHand: '你的 DSH 不能在这里直接更新，要到「插件」页装新的。',
     update: { unknown: '还没收到更新结果', running: '正在更新', restart: '装好了，重开 DSH 就换上', failed: '没更新成', gone: '没更新成，旧版也没装回来' },
-    updateNotes: { unknown: '请到「插件」页检查版本。安装还在进行时不要重复点更新。', running: '先别关 DSH。', done: '不用重开 DSH，学过的课都在。', restart: '要完全退出再打开：Mac 按 Command + Q；Windows 在屏幕右下角右键点 DSH 的图标，选退出。', failed: '请到「插件」页检查版本。如果还是旧版，等网络稳定后再试。', gone: '学过的课都还在。到「插件」页填 dsh-grind，重新装一次就好。' },
+    updateNotes: { unknown: '请到「插件」页检查版本。安装还在进行时不要重复点更新。', running: '先别关 DSH。', done: '不用重开 DSH，学过的课都在。', restart: '要完全退出再打开：Mac 按 Command + Q；Windows 在屏幕右下角右键点 DSH 的图标，选退出。', failed: '请到「插件」页检查版本。如果还是旧版，等网络稳定后再试。', gone: '学过的课都还在。到「插件」页填 @yongyih056/dsh-grind，重新装一次就好。' },
   },
   model: {
     follow: '模型：跟着 DSH', using: (name: string) => `模型：${name}`, title: '上课用哪个模型', which: '模型', effort: '排课和备课的推理等级', effortDefault: '用这个模型的默认等级', answers: '平时回答的推理等级', answersSame: '和排课、备课一样',
@@ -80,7 +80,7 @@ const en: StudyCopy = {
     fresh: (version) => `Version ${version} is out`, updateNow: 'Update', updateAgain: 'Try again', reload: 'Reload', howTo: 'How to update',
     updated: (version) => `Updated to ${version}`, updateNote: 'Finish your lesson first. This page may close briefly. Restart DSH if asked. Your courses stay on this device.', updateByHand: 'Your DSH can’t update it from here. Install the new version on the Plugins page.',
     update: { unknown: 'No update result yet', running: 'Updating', restart: 'Installed. Restart DSH to use it', failed: 'The update didn’t work', gone: 'The update didn’t work, and the old version is gone too' },
-    updateNotes: { unknown: 'Check the version on the Plugins page. If the installation is still running, let it finish.', running: 'Don’t quit DSH yet.', done: 'No need to restart DSH. Your courses are all here.', restart: 'Quit DSH completely and open it again: Command + Q on a Mac; on Windows, right-click the DSH icon at the bottom right of the screen and choose Quit.', failed: 'Check the version on the Plugins page. If the old version is still installed, try again later.', gone: 'Your courses are safe. On the Plugins page, enter dsh-grind and install it again.' },
+    updateNotes: { unknown: 'Check the version on the Plugins page. If the installation is still running, let it finish.', running: 'Don’t quit DSH yet.', done: 'No need to restart DSH. Your courses are all here.', restart: 'Quit DSH completely and open it again: Command + Q on a Mac; on Windows, right-click the DSH icon at the bottom right of the screen and choose Quit.', failed: 'Check the version on the Plugins page. If the old version is still installed, try again later.', gone: 'Your courses are safe. On the Plugins page, enter @yongyih056/dsh-grind and install it again.' },
   },
   model: {
     follow: 'Model: same as DSH', using: (name) => `Model: ${name}`, title: 'Model for your courses', which: 'Model', effort: 'Reasoning effort for planning and preparing lessons', effortDefault: 'This model’s default', answers: 'Reasoning effort for replies', answersSame: 'Same as planning and preparing',

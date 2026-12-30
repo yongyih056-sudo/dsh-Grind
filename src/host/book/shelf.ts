@@ -20,7 +20,7 @@ import type { FoundExam } from '../../model/book/exam.js'
 import type { Book, BookKind, BookPage, Chapter, PageLine, Span } from '../../model/book/types.js'
 import { noEyes, type Eyes } from './eyes.js'
 import { move } from './move.js'
-import { replaceBroken } from './replace.js'
+import { replaceBroken, Writer } from './replace.js'
 import type { Office, OfficeKind } from './office.js'
 import { textBook } from './notes.js'
 import { jpegSize, photosToPdf } from './photo-pdf.js'
@@ -73,6 +73,7 @@ const tallOf = ([first]: readonly BookPage[]): number => Math.round((first!.h / 
 const home = (): string => join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'diagnostic-tutor', 'books')
 
 export class Books {
+  readonly #writer = new Writer()
   readonly #paged = new Paged({
     dir: () => this.dir, current: (id) => this.get(id), put: (file, data) => this.#put(file, data),
     change: async (id, update) => (await this.#change(id, async (own) => {
@@ -381,11 +382,8 @@ export class Books {
     await Promise.all(waits)
   }
 
-  /** 先写在旁边，写完再换过去。草稿名每次不一样，同时写同一页也不会写到半截。 */
-  async #put(file: string, data: Uint8Array | string): Promise<void> {
-    const draft = `${file}.${process.pid}.${randomUUID()}.new`
-    await writeFile(draft, data); await move(draft, file)
-  }
+  /** 先写在旁边，写完再换过去；同一个文件按调用顺序来，同时写同一页也不会写到半截。 */
+  #put(file: string, data: Uint8Array | string): Promise<void> { return this.#writer.put(file, data) }
   /** 从本机删掉我们存的这一份。学习者自己的原文件不动。 */
   async remove(id: string): Promise<void> {
     if (!BOOK_ID.test(id)) return

@@ -34,7 +34,7 @@ it.each(['offline', 'running'])('更新途中重新挂载，长期 %s 也能结�
   vi.useFakeTimers()
   setLocale('zh')
   HTMLDialogElement.prototype.showModal = function () { this.open = true }
-  const key = 'dsh-grind.updating'
+  const key = 'yongyih056.dsh-grind.updating'
   sessionStorage.setItem(key, JSON.stringify({ from: '0.3.3', at: Date.now() }))
   const send = vi.fn(async () => {
     if (condition === 'offline') throw new Error('unavailable')

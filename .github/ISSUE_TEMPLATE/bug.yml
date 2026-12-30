@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        安全漏洞、数据泄露请按 [SECURITY.md](https://github.com/SenmuuuuW/dsh-Grind/blob/main/SECURITY.md) 私下报告。这里请用自编材料，隐去账号、密钥、完整路径和学习记录。
+        安全漏洞、数据泄露请按 [SECURITY.md](https://github.com/yongyih056-sudo/dsh-Grind/blob/main/SECURITY.md) 私下报告。这里请用自编材料，隐去账号、密钥、完整路径和学习记录。
         Report vulnerabilities or data leaks privately. Use fictional material and remove account details, credentials, personal paths and learning records.
   - type: input
     id: environment

@@ -15,7 +15,7 @@ import { updatingFrom, useUpdate } from './update.js'
 /** 打包时由 `tsdown.config.ts` 写进来。测试和预览里没有。 */
 declare const __GRIND_VERSION__: string | undefined
 const VERSION = typeof __GRIND_VERSION__ === 'string' ? __GRIND_VERSION__ : ''
-const REPO = 'https://github.com/SenmuuuuW/dsh-Grind'
+const REPO = 'https://github.com/yongyih056-sudo/dsh-Grind'
 /** 微信群码 7 天一换，从这一天起扫不进。换码时同时换 `ui/art/wechat-group.webp`、`images/wechat-group.png` 和两份 README 里的日期。 */
 export const GROUP_CODE_ENDS = '2027-01-05'
 

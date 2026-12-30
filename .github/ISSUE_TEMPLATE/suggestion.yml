@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        大改请先在这里讨论。请用自编例子，别贴私人记录、原始课本或未脱敏截图。安全问题请看 [SECURITY.md](https://github.com/SenmuuuuW/dsh-Grind/blob/main/SECURITY.md)。
+        大改请先在这里讨论。请用自编例子，别贴私人记录、原始课本或未脱敏截图。安全问题请看 [SECURITY.md](https://github.com/yongyih056-sudo/dsh-Grind/blob/main/SECURITY.md)。
         Discuss large changes here first. Use fictional examples and keep personal records private. Report security concerns privately.
   - type: textarea
     id: situation

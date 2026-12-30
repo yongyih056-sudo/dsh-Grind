@@ -105,13 +105,11 @@ export class Study {
     const before = this.active(sessionId)
     if (before === mode) this.#busyWith.delete(sessionId)
     else if (before !== undefined && this.sides.running(sessionId)) this.#busyWith.set(sessionId, before)
-    await this.#serial(async () => {
-      const topic = this.topic(sessionId)
-      const openedAt = topic?.mode === mode && isDone(topic) ? this.#records.get(sessionId)?.openedAt ?? topic.lastAt : new Date().toISOString()
-      // 又打开来学，就不再算收起来的
-      const { away: _, ...kept } = this.#records.get(sessionId) ?? {}
-      await this.#write({ ...kept, v: 1, sessionId, mode, openedAt })
-    })
+    const topic = this.topic(sessionId)
+    const openedAt = topic?.mode === mode && isDone(topic) ? this.#records.get(sessionId)?.openedAt ?? topic.lastAt : new Date().toISOString()
+    // 又打开来学，就不再算收起来的
+    const { away: _, ...kept } = this.#records.get(sessionId) ?? {}
+    await this.#write({ ...kept, v: 1, sessionId, mode, openedAt })
   }
 
   /** 学习者在哪一边做了事，就进入哪种模式，再去叫导师。主题已经删掉、别处还开着旧页面的，不叫。 */
@@ -121,31 +119,38 @@ export class Study {
     return call()
   }
 
-  /** 先记在内存里马上算数，再写盘；写不成把内存改回去，错误交给调用的人报。 */
+  /** 先记在内存里马上算数，再排着队写盘；写不成把内存改回去（没被别人改过的话），错误交给调用的人报。 */
   async #write(record: StudyRecord): Promise<void> {
     const prev = this.#records.get(record.sessionId)
     this.#records.set(record.sessionId, record)
     try {
-      await this.domain.table('sessions').put(record.sessionId, record)
+      await this.#flush(record.sessionId)
     } catch (error) {
-      if (prev === undefined) this.#records.delete(record.sessionId)
-      else this.#records.set(record.sessionId, prev)
+      if (this.#records.get(record.sessionId) === record) {
+        if (prev === undefined) this.#records.delete(record.sessionId)
+        else this.#records.set(record.sessionId, prev)
+      }
       throw error
     }
+  }
+  /** 排着队把内存里这个对话最新的一条写到盘上：等写的时候又改过的，以最新为准，旧样子盖不掉新的。 */
+  #flush(sessionId: string): Promise<void> {
+    const work = async (): Promise<void> => { const record = this.#records.get(sessionId); if (record) await this.domain.table('sessions').put(sessionId, record) }
+    const next = this.#writes.then(work, work)
+    this.#writes = next.catch(() => undefined)
+    return next
   }
 
   /** 置顶、改名、收起来。不算学过一次，排在哪里不变。 */
   async arrange(sessionId: string, { title, pinned, away }: Arrange): Promise<void> {
-    await this.#serial(async () => {
-      const before = this.#recordOf(sessionId)
-      if (!before) return
-      const next = { title: title === null ? undefined : title ?? before.title, pinned: pinned ?? before.pinned, away: away ?? before.away }
-      const record: StudyRecord = {
-        v: 1, sessionId, mode: before.mode, openedAt: before.openedAt,
-        ...(next.title === undefined ? {} : { title: next.title }), ...(next.pinned ? { pinned: true } : {}), ...(next.away ? { away: true } : {}), ...(before.deletedAt ? { deletedAt: before.deletedAt } : {}),
-      }
-      await this.#write(record)
-    })
+    const before = this.#recordOf(sessionId)
+    if (!before) return
+    const next = { title: title === null ? undefined : title ?? before.title, pinned: pinned ?? before.pinned, away: away ?? before.away }
+    const record: StudyRecord = {
+      v: 1, sessionId, mode: before.mode, openedAt: before.openedAt,
+      ...(next.title === undefined ? {} : { title: next.title }), ...(next.pinned ? { pinned: true } : {}), ...(next.away ? { away: true } : {}), ...(before.deletedAt ? { deletedAt: before.deletedAt } : {}),
+    }
+    await this.#write(record)
   }
   #recordOf(sessionId: string): StudyRecord | undefined {
     const topic = this.topic(sessionId)
@@ -156,20 +161,16 @@ export class Study {
 
   /** 删掉：记录先都留着，只是哪里都不再用它。没存成就当没删，如实报出去。 */
   async remove(sessionId: string): Promise<void> {
-    await this.#serial(async () => {
-      const before = this.#recordOf(sessionId)
-      if (!before || before.deletedAt) return
-      await this.#put({ ...before, deletedAt: new Date().toISOString() })
-      this.#busyWith.delete(sessionId)
-      // 正忙的是学习者在这个对话里的别的事，就让它做完
-      if (this.#ours.has(sessionId) && this.sides.running(sessionId)) this.sides.stop?.(sessionId)
-    })
+    const before = this.#recordOf(sessionId)
+    if (!before || before.deletedAt) return
+    await this.#write({ ...before, deletedAt: new Date().toISOString() })
+    this.#busyWith.delete(sessionId)
+    // 正忙的是学习者在这个对话里的别的事，就让它做完
+    if (this.#ours.has(sessionId) && this.sides.running(sessionId)) this.sides.stop?.(sessionId)
   }
   async restore(sessionId: string): Promise<void> {
-    await this.#serial(async () => {
-      const { deletedAt, ...before } = this.#records.get(sessionId) ?? {}
-      if (deletedAt !== undefined) await this.#put(before as StudyRecord)
-    })
+    const { deletedAt, ...before } = this.#records.get(sessionId) ?? {}
+    if (deletedAt !== undefined) await this.#write(before as StudyRecord)
   }
   async #put(record: StudyRecord): Promise<void> {
     await this.domain.table('sessions').put(record.sessionId, record)
@@ -199,6 +200,9 @@ export class Study {
    * 新的那条记着从哪儿来、抄齐没有：没抄齐就断了，抄的作废，原来的照用；抄齐了才断的，下次接着删原来的。
    */
   async carry(from: string, to: string, keep: (rows: Carried) => Promise<void>): Promise<void> {
+    await this.#serial(() => this.#carry(from, to, keep))
+  }
+  async #carry(from: string, to: string, keep: (rows: Carried) => Promise<void>): Promise<void> {
     const before = this.#recordOf(from)
     if (!before || this.#records.has(to)) throw new Error('nothing to move, or the new conversation is taken')
     const moving: StudyRecord = { ...before, sessionId: to, movedFrom: from }
