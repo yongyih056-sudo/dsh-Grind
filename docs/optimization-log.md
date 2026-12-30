@@ -130,6 +130,11 @@
 #### 8. 无障碍：滑块公布合法的取值范围
 - `views/ray.tsx` 瞄准（−88…178）、`views/molecule.tsx` 夹角（0…360）、`views/plane.tsx` 向量 x（−100…100）、`views/guess.tsx` 画线 y（图的下界…上界）补上 `aria-valuemin`/`aria-valuemax`，之前 `aria-valuenow` 会超出默认的 0–100。
 
+#### 9. 小抄存进工作区：刚好撞名时换下一个编号，不整次失败（`src/host/course/save-notes.ts`）
+- **依据**：先 `stat` 没有、再 `createIfAbsent` 写，中间被别人抢先建了同名文件时 `writeText` 抛 `FS_ALREADY_EXISTS`，外层 catch 直接 `SaveError('failed')`，不再试 `名字 2.md`。
+- **改动**：循环里单独接住 `FS_ALREADY_EXISTS` 并 `continue`；别的错误照旧。
+- **验证**：`tests/notes.test.ts` 新增「写的时候被抢先建了同名 → 存成 `极限 2.md`」，15/15 通过。
+
 ### 复核后驳回的两条报告
 
 - 「`plot-dot.tsx` 键盘吸附取最远的停点」：源码是 `right * (v - best) < 0`（取最近），现有 U21 测试覆盖，未改。
@@ -138,13 +143,12 @@
 ### 验证记录（本轮结束时）
 
 - `pnpm typecheck`：通过；`pnpm build`：通过（426 个实验）。
-- 全量测试（`--testTimeout=20000 --maxWorkers=4`）：350 个文件 349 通过；4386 条 4384 通过、2 失败——仍是 `tests/remove.test.ts` 的两条 chmod 断言（Windows 官方基线既有）。
+- 全量测试（`--testTimeout=20000 --maxWorkers=4`）：350 个文件 349 通过；4387 条 4385 通过、2 失败——仍是 `tests/remove.test.ts` 的两条 chmod 断言（Windows 官方基线既有）。
 - `tests/structure.test.ts` 9/9（`player.ts` 压在 400 行内）。
 
 ### 仍未解决 / 下一轮方向
 
 - `Study.carry` 自身的 `#put` 不在 `#serial` 队列里（搬迁由 `move-in` 串行发起，暂未发现交错路径）。
-- `save-notes.ts` 的 `createIfAbsent` 遇 `FS_ALREADY_EXISTS` 会中止整轮命名循环（报告里标为未验证，未改）。
 - `POST /photos` 仍整包读进内存；`scans` 里 `draw` 与 `learn` 并发写同一页只是不互相踩。
 - 复习/排课算法里可能还有边界（时区、跨天）没系统测过。
 - 教学效果层面仍无真实学习者验证。

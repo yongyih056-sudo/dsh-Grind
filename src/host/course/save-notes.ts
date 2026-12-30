@@ -55,8 +55,11 @@ export async function saveNotes(ctx: Context, sessionId: string, topic: string, 
       const path = `${FOLDER[locale]}/${fileName(topic)}${no === 1 ? '' : ` ${no}`}.md`
       const target = await files.resolve(path, { cwd })
       if (await files.stat(target)) continue
-      await writeNew(files, target, text, policy)
-      return path
+      try { await writeNew(files, target, text, policy); return path } catch (error) {
+        // 刚好被别人抢先建了同名的：换下一个编号，不让整次保存失败
+        if (codeOf(error) === 'FS_ALREADY_EXISTS') continue
+        throw error
+      }
     }
   } catch (error) {
     if (codeOf(error) === 'FS_SANDBOX_DENIED') throw new SaveError('read-only')

@@ -102,6 +102,18 @@ describe('存进工作区', () => {
     expect(files).toEqual({ '/w/学习笔记/极限.md': '新的' })
   })
 
+  it('刚查过还没有、写的时候被人抢先建了同名的：换下一个编号，不整次失败', async () => {
+    const { ctx, files, services } = workspace()
+    const { writeText } = services.fs as { writeText: ReturnType<typeof vi.fn> }
+    let raced = false
+    writeText.mockImplementation(async ({ path }: { path: string }, text: string) => {
+      if (!raced) { raced = true; files[path] = '别人先建的'; throw Object.assign(new Error('exists'), { code: 'FS_ALREADY_EXISTS' }) }
+      files[path] = text
+    })
+    expect(await saveNotes(ctx, 'a', '极限', 'zh', '新的')).toBe('学习笔记/极限 2.md')
+    expect(files).toEqual({ '/w/学习笔记/极限.md': '别人先建的', '/w/学习笔记/极限 2.md': '新的' })
+  })
+
   it('题目里的斜杠和点不会写到别的地方去', () => {
     expect(fileName('../../etc/passwd')).toBe('etc passwd')
     expect(fileName('a/b\\c: "d"?')).toBe('a b c d')
