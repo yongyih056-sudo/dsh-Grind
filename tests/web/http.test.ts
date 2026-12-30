@@ -69,7 +69,7 @@ describe('用 DeepSeek 搜', () => {
     expect(sent[0]!.url).toBe('https://api.deepseek.com/v1/tools/search')
     expect(JSON.parse(sent[0]!.init.body as string)).toEqual({ type: 'text', query: queryOf('操作系统', 'zh'), count: 10, need_content: true })
     expect(sent[0]!.init.redirect).toBe('error')
-    expect(grants[0]).toMatchObject({ consumer: 'dsh-grind', accepts: ['account', 'api-key'], destination: { path: '/v1/tools/search' } })
+    expect(grants[0]).toMatchObject({ consumer: '@yongyih056/dsh-grind', accepts: ['account', 'api-key'], destination: { path: '/v1/tools/search' } })
   })
   it('同一句十分钟内只收一次，连着点两下也一样；过了十分钟才再搜', async () => {
     const [first, second] = await Promise.all([call('POST', '/search', words), call('POST', '/search', words)])

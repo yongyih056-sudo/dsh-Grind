@@ -1,5 +1,5 @@
 {
-  "name": "dsh-grind",
+  "name": "@yongyih056/dsh-grind",
   "version": "0.4.2",
   "description": "A learning plugin for DeepSeek Harness: a tutor plans a route with you, teaches on a whiteboard you can interrupt, and quizzes you afterwards.",
   "type": "module",

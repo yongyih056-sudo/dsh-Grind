@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "policy": "dsh-plugin-naming/v1",
   "plugin": {
-    "namespace": "senmuuuu",
+    "namespace": "yongyih056",
     "name": "diagnostic-tutor",
-    "coordinate": "senmuuuu/diagnostic-tutor",
-    "packageName": "dsh-grind"
+    "coordinate": "yongyih056/dsh-grind",
+    "packageName": "@yongyih056/dsh-grind"
   },
   "names": {
     "pluginNames": [
