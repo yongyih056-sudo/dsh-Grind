@@ -156,6 +156,7 @@
 ## 2026-12-30 · 第 2 轮收尾（日子边界 + 推送安装验证）
 
 - 补 `tests/day-boundary.test.ts`（8 条）：`dayDate` 跨闰日/跨月/跨年、`dayDate`↔`dayNumber` 800 天往返、`localDay` 午夜前后、`daysKept` 在 29 / 29.999 / 30 / 31 天的边界与坏时间、`turnAfter` 五档间隔、`dueToday`（含今天不含明天）与 `comingUp`（含第 7 天不含第 8 天）、同日到期答错优先。检查未发现这些函数有缺陷（日期运算统一按 UTC 解析，`localDay` 只取本机年月日）。
+- 全量测试（含日子边界）：351 个文件 350 通过；4395 条 4393 通过、2 失败——仍是 `tests/remove.test.ts` 的两条 chmod 基线失败。
 - 已推送 fork `main` 到 `7fde7e8`（含第 1 轮、第 2 轮、日子边界测试）。
 - 已用 DSH 自带 pnpm 重装到 profile：`github:yongyih056-sudo/dsh-Grind#7fde7e8455237a4cbf86e2a1f24d0d794610dfe4`，`node_modules/dsh-grind` 0.4.2。
 - 装好后的副本实测：`lib/host/book/replace.js`、`lib/host/lecture/edge-tts-bridge.py` 在；表格对账 `3×10^1`/`30` 报错、`9` 不报；`update.view()` 返回 `{current:'0.4.2', latest:null, able:true}`（fork 版本号没变所以不提示新版，也不再去问 npm）；edge-tts 从已装副本合成成功（9792 字节 MP3，约 3.1 秒）。DSH 已重启（5 个进程）。
